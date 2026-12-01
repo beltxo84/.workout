@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="1.3.6"><meta name="min-shell" content="1.2">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="1.3.7"><meta name="min-shell" content="1.2">
 <title>.workout designer</title>
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--bg2:#e9e9ee;--seg:#fff;--tx:#000;--mu:#6e6e73;--ln:#e5e5ea;--ac:#8e5cf0;--lime:#4f9a00;--ej:#0a84d6;--re:#c79a00;color-scheme:light dark}
@@ -147,6 +147,10 @@ body.nat #iw{display:none!important}
 /* v1.3.6 */
 .pld .pl2{margin-top:10px}.pen>.sb>div{overflow:hidden;min-height:0}
 .ovr{position:relative;max-width:360px;text-align:center;padding:30px 28px 24px}.ovr h3{margin:0;color:var(--tx);font-size:18px}.ovx{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--bg2);color:var(--tx);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .25s,color .25s}.ovx:hover{background:var(--ac);color:#fff}.ovx svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+
+/* v1.3.7 */
+.pcm{position:fixed;z-index:60;min-width:150px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 30px rgba(0,0,0,.25);border-radius:14px}.pcm button{border:0;background:none;color:var(--tx);font:inherit;text-align:start;padding:8px 12px;border-radius:9px;cursor:pointer}.pcm button:hover:not(:disabled){background:var(--ac);color:#fff}.pcm button:disabled{opacity:.4;cursor:default}
+.pen.cut,.pdot.cut{opacity:.45}.pen.se>.er{background:var(--bg2)}
 </style></head><body>
 <div id="wrap">
 <div class="lg"><div class="lgl"><div id="fm" class="fm"><button id="fmb" onmouseenter="tip2(0)" onmouseleave="tip2()" onfocus="tip2(0)" onblur="tip2()" onclick="$('#fmenu').hidden=!$('#fmenu').hidden"></button><div id="fmenu" hidden><div id="fm1" onclick="backup();$('#fmenu').hidden=true"></div><div id="fm2" onclick="$('#fb').click()"></div></div></div><button id="gb" class="gbtn" onmouseenter="tip2(1)" onmouseleave="tip2()" onfocus="tip2(1)" onblur="tip2()" onclick="$('#fg').click()"></button><span id="tip2" class="hint"></span></div><input id="fb" type="file" accept=".json,application/json" hidden><input id="fg" type="file" multiple accept=".gpx,.fit,.tcx,.zip" hidden><span id="syn" class="hint" hidden></span><select id="lang" onchange="setLang(this.value)"></select></div>
@@ -208,6 +212,7 @@ function decode(buf){
 }
 //#end
 
+var hS=[],hI=-1,hTm=null,hB=0,hD=0,PC={cut:0,items:[],txt:""};
 let M,DRAG=null,POS=null,ANIM=null,LANG="en",T=[];
 const $=s=>document.querySelector(s),t=i=>T[i];
 const ft=s=>Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
@@ -308,7 +313,7 @@ function resumen(){
   [M.warm,M.cool].forEach(s=>s&&(m+=d(s)));
   M.blocks.forEach(b=>b.steps.forEach(s=>{m+=d(s)*b.reps;if(s.p===2&&s.g.k==="time")r+=s.g.s*b.reps}));
   $("#sum").innerHTML=`<div class="stat"><b style="color:var(--ej)">${fmtD(m)}</b><small>${t(29)}</small></div><div class="stat"><b style="color:var(--re)">${ft(r)}</b><small>${t(30)}</small></div>`}
-function render(){
+function render(){hSoon();
   if(M.sport==="multi"){renderMulti();return}
   const P='<b class="pi">+</b>',miss=(M.warm?"":`<div class="act" onclick="tog('warm')">${P}<span>${t(16)}</span></div>`)+(M.cool?"":`<div class="act" onclick="tog('cool')">${P}<span>${t(17)}</span></div>`);
   $("#app").innerHTML=`<div class="vbar"><button class="pill pri" onclick="verEnt()">${t(145)}</button></div><input id="nm"${M.auto?' class="auto"':""} placeholder="${esc(t(32))}" value="${esc(M.name)}" oninput="M.name=this.value;M.auto=0;this.classList.remove('auto')"><div class="stats" id="sum"></div><div class="hint">${t(31)}</div>`+
@@ -356,7 +361,7 @@ function pdfEnt(){try{const W=1240,H=1754,pages=[],FN="-apple-system,Helvetica,A
   const jp=pages.map(p=>{const s=atob(p.toDataURL("image/jpeg",.92).split(",")[1]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}),u8=mkPDF(jp),nm=(M.name||"workout").replace(/[\\/:*?"<>|]/g,"_")+".pdf";
   if(NAT){NAT.postMessage({a:"save",n:nm,d:b64(u8)});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u8],{type:"application/pdf"}));a.download=nm;a.click()}catch(e){msg("Error: "+e.message)}}
-const LS={get(){try{return JSON.parse(localStorage.getItem("wk1")||"[]")}catch(e){return[]}},set(a){try{localStorage.setItem("wk1",JSON.stringify(a));syncPush();return true}catch(e){return false}}};
+const LS={get(){try{return JSON.parse(localStorage.getItem("wk1")||"[]")}catch(e){return[]}},set(a){try{localStorage.setItem("wk1",JSON.stringify(a));syncPush();hSoon();return true}catch(e){return false}}};
 function guardar(){if(DW&&PS.link&&PS.link.id){dwAsk("ok");return}if(DW&&PS.link&&M.sport==="multi"){planLinkSaved();return}M.id=M.id||uid();const old=LS.get().find(x=>x.id===M.id),a=LS.get().filter(x=>x.id!==M.id);a.unshift({id:M.id,d:Date.now(),u:Date.now(),c:old?(old.c||old.d):Date.now(),m:JSON.parse(JSON.stringify(M))});
   const b=$("#bk");b.classList.remove("pulse");void b.offsetWidth;b.classList.add("pulse");msg(LS.set(a)?t(35):"⚠");renderSaved();planLinkSaved()}
 function cargar(id){const x=LS.get().find(y=>y.id===id);if(!x)return;M=x.m;if(!M.hdr)M.hdr=hdr();$("#sv").hidden=true;msg("");mark();render()}
@@ -378,7 +383,7 @@ fDay=s=>pD(s).toLocaleDateString(LANG,{dateStyle:"full"}),
 withM=(w,fn)=>{const o=M;M=w;try{return fn()}finally{M=o}};
 let PL=null,DW=null,PS={mo:{},m:null,sel:null,open:{},edit:null,link:null,pick:null,mv:null};
 function plan(){if(!PL){try{PL=JSON.parse(localStorage.getItem("pl1"))}catch(e){}if(!PL)PL={name:"",goal:"",start:todayL(),mode:"months",months:3,end:"",sports:{},days:{}}}return PL}
-const savePL=keep=>{const p=plan();if(!keep)p.u=Date.now();planStash();try{localStorage.setItem("pl1",JSON.stringify(p))}catch(e){msg("⚠")}};
+const savePL=keep=>{const p=plan();if(!keep)p.u=Date.now();planStash();try{localStorage.setItem("pl1",JSON.stringify(p))}catch(e){msg("⚠")}hSoon()};
 function planEnd(){const p=plan();if(p.mode==="end"&&p.end&&p.end>=p.start)return p.end;const d=pD(p.start);d.setMonth(d.getMonth()+(+p.months||1));d.setDate(d.getDate()-1);return dS(d)}
 function planSet(k,v){plan()[k]=v;PS.m=null;savePL();renderPlan()}
 function planSport(id,on){const p=plan();if(PS.sp===undefined)PS.sp=true;if(on)p.sports[id]=p.sports[id]||PCOL[Object.keys(p.sports).length%PCOL.length];else delete p.sports[id];savePL();renderPlan()}
@@ -386,7 +391,7 @@ function planColor(id,c){plan().sports[id]=c;savePL();renderPlan()}
 function planMonths(){const s=pD(plan().start),e=pD(planEnd()),o=[];let y=s.getFullYear(),m=s.getMonth();while((y<e.getFullYear()||y===e.getFullYear()&&m<=e.getMonth())&&o.length<60){o.push(y+"-"+pad2(m+1));if(++m>11){m=0;y++}}return o}
 const mName=m=>{const[y,mo]=m.split("-").map(Number),s=new Date(y,mo-1,1).toLocaleDateString(LANG,{month:"long",year:"numeric"});return s.charAt(0).toUpperCase()+s.slice(1)};
 function planFind(id){const p=plan();for(const d in p.days){const i=p.days[d].findIndex(x=>x.id===id);if(i>=0)return{d,i,x:p.days[d][i]}}}
-function planSel(ds){PS.sel=ds;PS.pick=null;PS.edit=null;renderPlan()}
+function planSel(ds){PS.sel=ds;PS.se=null;PS.pick=null;PS.edit=null;renderPlan()}
 function planAdd(sid,ds){const p=plan(),x=LS.get().find(y=>y.id===sid);if(!x)return;const m=JSON.parse(JSON.stringify(x.m));delete m.id;const nx=planPut(ds,m);PS.pick=null;savePL();renderPlan();dupCheck(nx,ds)}
 const dupFind=(x,ds)=>{const lk=new Set(Object.values(plan().days).flat().map(y=>y.tr).filter(Boolean));return TR.find(r=>r.date.slice(0,10)===ds&&r.sport===x.m.sport&&!lk.has(r.id))};
 function dupCheck(x,ds){if(!x||x.done)return;const e=dupFind(x,ds);if(e)dupAsk(x.id,e.id)}
@@ -440,7 +445,42 @@ function planDrop(ev,ds){ev.preventDefault();const id=ev.dataTransfer.getData("t
 function planShift(id,nd){const p=plan(),f=planFind(id);if(!f||!nd||nd===f.d)return null;p.days[f.d].splice(f.i,1);if(!p.days[f.d].length)delete p.days[f.d];(p.days[nd]=p.days[nd]||[]).push(f.x);PS.cm=nd.slice(0,7);return{id,from:f.d,to:nd,n:dDiff(f.d,nd)}}
 function planMoveTo(id,nd){const m=planShift(id,nd);if(!m)return;PS.mv=m;PS.sel=nd;savePL();renderPlan();planAsk()}
 function planAsk(){const m=PS.mv,x=planFind(m.id).x,n=Math.abs(m.n),sp=spName(x.m.sport),pref=(()=>{try{return localStorage.getItem("plpref")||"0"}catch(e){return"0"}})(),e=m.n<0;
-  const d=document.createElement("div");d.id="ovm";d.className="ov";d.innerHTML=`<div class="card ovc"><h3>${px(15)}</h3><div class="mu">${esc(fDay(m.from))} → ${esc(fDay(m.to))}</div>`+[[0,px(16)],[2,px(e?19:20,{n,s:sp})],[1,px(e?17:18,{n})]].map(([v,l])=>`<label class="prad"><input type="radio" name="pmv" value="${v}"${pref==v?" checked":""}>${esc(l)}</label>`).join("")+`<div class="eact"><button class="pill pri" onclick="planApply(+(document.querySelector('input[name=pmv]:checked')||{value:0}).value)">${px(21)}</button><button class="pill" onclick="planCancel(true)">${px(22)}</button></div></div>`;document.body.appendChild(d)}
+  const d=document.createElement("div");d.id="ovm";d.className="ov";d.innerHTML=`<div class="card ovc"><h3>${px(15)}</h3><div class="mu">${esc(fDay(m.from))} → ${esc(fDay(m.to))}</div>`+[[0,px(16)],[2,px(e?19:20,{n,s:sp})],[1,px(e?17:18,{n})]].map(([v,l])=>`<label class="prad"><input type="radio" name="pmv" value="${v}"${pref==v?" checked":""}>${esc(l)}</label>`).join("")+`<div class="eact dq"><button class="pill" onclick="planApply(+(document.querySelector('input[name=pmv]:checked')||{value:0}).value)">${px(21)}</button><button class="pill" onclick="planCancel(true)">${px(22)}</button></div></div>`;document.body.appendChild(d)}
+// --- copiar / cortar / pegar entrenamientos del calendario de Planes ---
+function planSrc(ids){if(ids)return ids.map(i=>planFind(i)).filter(Boolean).map(f=>f.x);const f=PS.se&&planFind(PS.se);if(f&&f.d===PS.sel)return[f.x];return(plan().days[PS.sel]||[]).slice()}
+function planCopy(cut,ids){const L=planSrc(ids);if(!L.length)return false;
+  PC={cut:cut?1:0,items:L.map(x=>({id:x.id,m:JSON.parse(JSON.stringify(x.m)),done:!!x.done})),txt:L.map(x=>x.m.name||(x.m.sport==="multi"?t(KINDS[x.m.kind]||107):spName(x.m.sport))).join(", ")};
+  PS.cut=cut?L.filter(x=>!x.done).map(x=>x.id):[];if(cut)renderPlan();return true}
+function planPaste(ds){ds=ds||PS.sel;if(!ds||!PC.items.length)return false;const p=plan();let nx=null,n=0;
+  for(const it of PC.items){const f=PC.cut&&!it.done?planFind(it.id):null;
+    if(f){if(f.d===ds)continue;p.days[f.d].splice(f.i,1);if(!p.days[f.d].length)delete p.days[f.d];(p.days[ds]=p.days[ds]||[]).push(f.x);n++}
+    else{nx=planPut(ds,JSON.parse(JSON.stringify(it.m)));n++}}
+  if(!n)return true;PS.sel=ds;PS.cm=ds.slice(0,7);
+  const ks=Object.keys(p.days).sort();if(ks.length){if(ks[ks.length-1]>planEnd()){p.mode="end";p.end=ks[ks.length-1]}if(ks[0]<p.start)p.start=ks[0]}
+  if(PC.cut){PC={cut:0,items:[],txt:""};PS.cut=[]}
+  savePL();renderPlan();if(nx&&n===1)dupCheck(nx,ds);return true}
+function pcmClose(){try{const m=document.getElementById("pcm");m&&m.remove()}catch(e){}}
+function pcmOpen(x,y,ds,id){pcmClose();if(ds){PS.sel=ds;PS.cm=ds.slice(0,7)}PS.se=id||null;renderPlan();
+  const src=planSrc().length>0,pa=PC.items.length>0&&!!ds,d=document.createElement("div");d.id="pcm";d.className="pcm card";
+  d.innerHTML=`<button${src?"":" disabled"} onclick="pcmDo('copy')">${esc(t(95))}</button><button${src?"":" disabled"} onclick="pcmDo('cut')">${esc(t(94))}</button><button${pa?"":" disabled"} onclick="pcmDo('paste')">${esc(t(96))}</button>`;
+  d.style.left=Math.max(4,Math.min(x,innerWidth-170))+"px";d.style.top=Math.max(4,Math.min(y,innerHeight-130))+"px";document.body.appendChild(d)}
+function pcmDo(k){pcmClose();k==="paste"?planPaste():planCopy(k==="cut")}
+const pcOk=()=>{try{return TAB==="p"&&!inField()&&!document.querySelector(".ov")&&!String(window.getSelection())}catch(e){return false}};
+try{
+  document.addEventListener("contextmenu",e=>{if(TAB!=="p"||!e.target.closest)return;const c=e.target.closest("#pp .pcd[data-d]"),n=e.target.closest("#pp .pen[data-id]");if(!c&&!n)return;
+    e.preventDefault();const dot=e.target.closest(".pdot[data-id]");pcmOpen(e.clientX,e.clientY,c?c.dataset.d:PS.sel,dot?dot.dataset.id:n?n.dataset.id:null)});
+  document.addEventListener("click",e=>{if(!e.target.closest("#pcm"))pcmClose()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")pcmClose()});
+  addEventListener("blur",pcmClose);
+  document.addEventListener("beforecopy",e=>{if(pcOk()&&planSrc().length)e.preventDefault()});
+  document.addEventListener("beforecut",e=>{if(pcOk()&&planSrc().length)e.preventDefault()});
+  document.addEventListener("beforepaste",e=>{if(pcOk()&&PC.items.length&&PS.sel)e.preventDefault()});
+  document.addEventListener("copy",e=>{if(pcOk()&&planCopy(false)){e.clipboardData.setData("text/plain",PC.txt);e.preventDefault()}});
+  document.addEventListener("cut",e=>{if(pcOk()&&planCopy(true)){e.clipboardData.setData("text/plain",PC.txt);e.preventDefault()}});
+  document.addEventListener("paste",e=>{if(pcOk()&&PC.items.length&&PS.sel){e.preventDefault();planPaste()}});
+  document.addEventListener("keydown",e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||!pcOk())return;const k=String(e.key).toLowerCase();
+    if(k==="c"||k==="x"){if(planCopy(k==="x"))e.preventDefault()}else if(k==="v"&&PC.items.length&&PS.sel){e.preventDefault();planPaste()}})
+}catch(e){}
 function planCancel(undo){const m=PS.mv,p=plan();if(undo&&m){const f=planFind(m.id);if(f){p.days[f.d].splice(f.i,1);if(!p.days[f.d].length)delete p.days[f.d];(p.days[m.from]=p.days[m.from]||[]).push(f.x);PS.sel=m.from;savePL()}}PS.mv=null;try{const d=document.getElementById("ovm");d&&d.remove()}catch(e){}if(undo)renderPlan()}
 function planApply(v){const m=PS.mv,p=plan(),f=planFind(m.id);if(!f)return;try{localStorage.setItem("plpref",v)}catch(e){}
   if(v>0){const sp=f.x.m.sport,mv=[];for(const d in p.days)for(const x of p.days[d])if(x.id!==m.id&&d>m.from&&(v===1||x.m.sport===sp))mv.push({d,x});
@@ -448,7 +488,7 @@ function planApply(v){const m=PS.mv,p=plan(),f=planFind(m.id);if(!f)return;try{l
   const ks=Object.keys(p.days).sort();if(ks.length){if(ks[ks.length-1]>planEnd()){p.mode="end";p.end=ks[ks.length-1]}if(ks[0]<p.start)p.start=ks[0]}
   savePL();const to=m.to;planCancel();PS.sel=to;PS.cm=to.slice(0,7);renderPlan()}
 const icn=id=>{try{return document.getElementById(id).innerHTML}catch(e){return""}},
- PLIB={get:()=>{try{return JSON.parse(localStorage.getItem("plans1"))||[]}catch(e){return[]}},set:(a,q)=>{let ok=false;try{localStorage.setItem("plans1",JSON.stringify(a));ok=true}catch(e){}if(!q)syncPush();return ok}};
+ PLIB={get:()=>{try{return JSON.parse(localStorage.getItem("plans1"))||[]}catch(e){return[]}},set:(a,q)=>{let ok=false;try{localStorage.setItem("plans1",JSON.stringify(a));ok=true}catch(e){}if(!q)syncPush();hSoon();return ok}};
 function ptip(i){const e=document.getElementById("ptip");if(e)e.textContent=i===undefined?"":px(31+i)}
 function planStash(){const p=plan();if(!(p.name||Object.keys(p.days).length))return false;const a=PLIB.get(),id=p.sid||(p.sid=uid());p.u=p.u||Date.now();const it={id,name:p.name||px(0),u:p.u,p:JSON.parse(JSON.stringify(p))},i=a.findIndex(x=>x.id===id);if(i>=0)a[i]=it;else a.unshift(it);try{localStorage.setItem("pl1",JSON.stringify(p))}catch(e){}return PLIB.set(a)}
 function planUse(p,bump){PL={name:"",goal:"",start:todayL(),mode:"months",months:3,end:"",sports:{},days:{},...p};PS.sel=null;PS.mo={};PS.cm=null;PS.sp=undefined;PS.lib=false;savePL(!bump);renderPlan()}
@@ -471,15 +511,15 @@ function planStripFix(){try{const ys=$("#pms");if(!ys||!ys.querySelector)return;
 function calH(){const p=plan(),ms=planMonths(),s=p.start,e=planEnd(),td=todayL(),ref=(PS.sel||td).slice(0,7),wd=[...Array(7)].map((_,i)=>`<small>${new Date(2024,0,1+i).toLocaleDateString(LANG,{weekday:"narrow"})}</small>`).join("");
   const m=ms.includes(PS.cm)?PS.cm:ms.includes(ref)?ref:ms[0];PS.cm=m;
   const [y,mo]=m.split("-").map(Number),off=(new Date(y,mo-1,1).getDay()+6)%7,nd=new Date(y,mo,0).getDate();let c="";for(let i=0;i<off;i++)c+="<div></div>";
-  for(let d=1;d<=nd;d++){const ds=m+"-"+pad2(d),L=p.days[ds]||[];c+=`<div class="pcd${ds>=s&&ds<=e?"":" off"}${ds===PS.sel?" sel":""}${ds===td?" tdy":""}" onclick="planSel('${ds}')" ondragover="event.preventDefault()" ondrop="planDrop(event,'${ds}')"><span>${d}</span><div class="pdots">${L.map(x=>`<i class="pdot${x.done?" dn":""}${x.m.sport==="multi"?" pdm":""}" draggable="true" ondragstart="planDrag(event,'${x.id}')" style="${pdS(x,pcol(p,x.m))}"></i>`).join("")}</div></div>`}
+  for(let d=1;d<=nd;d++){const ds=m+"-"+pad2(d),L=p.days[ds]||[];c+=`<div class="pcd${ds>=s&&ds<=e?"":" off"}${ds===PS.sel?" sel":""}${ds===td?" tdy":""}" data-d="${ds}" onclick="planSel('${ds}')" ondragover="event.preventDefault()" ondrop="planDrop(event,'${ds}')"><span>${d}</span><div class="pdots">${L.map(x=>`<i class="pdot${x.done?" dn":""}${x.m.sport==="multi"?" pdm":""}${(PS.cut||[]).includes(x.id)?" cut":""}" data-id="${x.id}" draggable="true" ondragstart="planDrag(event,'${x.id}')" style="${pdS(x,pcol(p,x.m))}"></i>`).join("")}</div></div>`}
   return`<div class="ys pms" id="pms">${ms.map(k=>`<button data-m="${k}" class="${k===m?"on":""}" onclick="planMonth('${k}')">${esc(mShort(k))}</button>`).join("")}</div><div class="card pmc" id="pm_${m}"><div class="pmt"><b>${esc(mName(m))}</b></div><div class="pcg">${wd}${c}</div></div>`}
 const multiRows=w=>`<div class="eb"><div class="ebh"><b>${esc(t(KINDS[w.kind]||107))}</b></div>${(w.segs||[]).map(s=>`<div class="mrow">${sic(s.sport)}<span>${esc(spName(s.sport))}</span><b>${fmtDist(s.dist||0,s.sport)}</b></div>`).join("")}</div>`;
 function planEntH(x,n){const p=plan(),w=x.m,col=pcol(p,w),op=PS.open[x.id]===undefined?n===1:PS.open[x.id],air=(typeof document!=="undefined"&&document.querySelector&&document.querySelector('[onclick="enviar()"]')||{}).innerHTML||"⇪";
   const body=`<div class="pbody">${w.sport==="multi"?multiRows(w):withM(w,()=>entRows().map(o=>o.blk?`<div class="eb"><div class="ebh"><b>${esc(o.h)}</b>${o.reps?`<span class="ebr">${esc(o.reps)}</span>`:""}</div>${o.rows.map(rowH).join("")}</div>`:rowH(o)).join(""))}
    <div class="pbtn pgrp${x.done?" nodef":""}">${w.sport==="multi"?"":`<button class="pill" onclick="planPdf('${x.id}')">PDF</button><button class="rb" data-tip="${esc(px(13))}" onclick="planAir('${x.id}')">${air}</button>`}<button class="rb" data-tip="${esc(t(120))}" onclick="planToDesign('${x.id}')">${PEN}</button><button class="rb red" data-tip="${esc(t(13))}" onclick="planDel('${x.id}')">${XI}</button>${x.done?`<button class="pill pri" onclick="planToggle('${x.id}')">✓ ${px(14)}</button>`:`<button class="pill" onclick="planToggle('${x.id}')">${px(30)}</button>`}</div>
    </div>`;
-  return`<div class="pen${op?"":" col"}" id="pe_${x.id}"><div class="er" onclick="togPE('${x.id}')"><i class="pdot${x.done?" dn":""}${x.m.sport==="multi"?" pdm":""}" style="${pdS(x,col)}"></i><b>${esc(w.name||(w.sport==="multi"?t(KINDS[w.kind]||107):""))}</b>${x.done?`<span class="mu">✓ ${px(14)}</span>`:""}<button class="chev" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sb"><div>${body}</div></div></div>`}
-function togPE(id){const el=$("#pe_"+id);if(!el)return;PS.open[id]=!el.classList.toggle("col")}
+  return`<div class="pen${op?"":" col"}${PS.se===x.id?" se":""}${(PS.cut||[]).includes(x.id)?" cut":""}" id="pe_${x.id}" data-id="${x.id}"><div class="er" onclick="togPE('${x.id}')"><i class="pdot${x.done?" dn":""}${x.m.sport==="multi"?" pdm":""}" style="${pdS(x,col)}"></i><b>${esc(w.name||(w.sport==="multi"?t(KINDS[w.kind]||107):""))}</b>${x.done?`<span class="mu">✓ ${px(14)}</span>`:""}<button class="chev" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="sb"><div>${body}</div></div></div>`}
+function togPE(id){const el=$("#pe_"+id);if(!el)return;PS.open[id]=!el.classList.toggle("col");PS.se=id;try{document.querySelectorAll(".pen").forEach(e=>e.classList.toggle("se",e.id==="pe_"+id))}catch(e){}}
 const spIdx=id=>{const i=SP.findIndex(s=>s.id===id);return i<0?99:i};
 function dayH(){const p=plan(),ds=PS.sel;if(!ds)return`<div class="mu">${px(28)}</div>`;const L=p.days[ds]||[];
   let o=`<h3>${esc(fDay(ds))}</h3>`;if(!L.length)o+=`<div class="mu">${px(12)}</div>`;else o+=L.map(x=>planEntH(x,L.length)).join("");
@@ -495,7 +535,7 @@ try{addEventListener("resize",()=>plFit())}catch(e){}
 let TAB="d",TR=[],FL={m:"all",y:"",mo:"",a:"",b:"",sp:"",mu:false,co:false,io:false},FM=null,PIN=null,COL={tot:0,frm:0,lst:0};
 const norm=e=>{if(e.date&&e.date.length>10){e.time=e.date.slice(11,16);e.date=e.date.slice(0,10)}return e};
 try{TR=JSON.parse(localStorage.getItem("tr1")||"[]").map(norm)}catch(e){TR=[]}
-const saveTR=()=>{try{localStorage.setItem("tr1",JSON.stringify(TR))}catch(e){msg("⚠")}syncPush()};
+const saveTR=()=>{try{localStorage.setItem("tr1",JSON.stringify(TR))}catch(e){msg("⚠")}syncPush();hD=1;hSoon()};
 let TB=[];try{TB=JSON.parse(localStorage.getItem("tb1")||"[]")}catch(e){TB=[]}
 const saveTB=()=>{try{localStorage.setItem("tb1",JSON.stringify(TB))}catch(e){}syncPush()};
 const tomb=(id,k)=>{TB=TB.filter(z=>!(z.id===id&&z.k===k));TB.push({id,k,u:Date.now()});saveTB()};
@@ -642,17 +682,33 @@ async function bulkRun(){const items=BQ.splice(0);let ok=0,skip=0;const ids0=new
       if(TR.some(e=>e.date+"|"+(e.time||"")+"|"+Math.round((e.dist||0)/100)===key)){skip++;continue}
       TR.unshift(entryG(r,{id:uid(),date,time,sport}));ok++}catch(e){skip++}}}catch(e){skip++}}
   {const ad=TR.filter(e=>!ids0.has(e.id));if(ad.length)pushU(ad,[])}saveTR();if(TAB!=="s")tab("s");else renderTrack();msg(ok+" "+t(128)+(skip?" · "+skip+" "+t(129):""))}
-// --- deshacer / rehacer del registro de entrenamientos ---
-let UQ=[],RQ=[];
-const pushU=(add,old)=>{UQ.push({add,old});RQ=[];if(UQ.length>30)UQ.shift()},
-  putE=e=>{const r={...e,u:Date.now()},i=TR.findIndex(x=>x.id===e.id);if(i>=0)TR[i]=r;else TR.unshift(r)},
+// --- deshacer / rehacer general (instantáneas de todo el estado) ---
+const pushU=()=>{},
   inField=()=>{const a=typeof document!=="undefined"&&document.activeElement;return a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="file"?a:null};
-function undoApp(){if(inField()){document.execCommand("undo");return}const u=UQ.pop();if(!u)return;
-  for(const e of u.add){const o=u.old.find(x=>x.id===e.id);if(o)putE(o);else{tomb(e.id,"t");TR=TR.filter(x=>x.id!==e.id)}}
-  PIN=null;RQ.push(u);saveTR();renderTrack()}
-function redoApp(){if(inField()){document.execCommand("redo");return}const u=RQ.pop();if(!u)return;
-  u.add.forEach(putE);UQ.push(u);saveTR();renderTrack()}
-try{document.addEventListener("keydown",ev=>{if(typeof NAT!=="undefined"&&NAT)return;if((ev.metaKey||ev.ctrlKey)&&String(ev.key).toLowerCase()==="z"&&!inField()){ev.preventDefault();ev.shiftKey?redoApp():undoApp()}})}catch(e){}
+function hSoon(){if(!hTm&&!hB)hTm=setTimeout(hSnap,0)}
+function hCap(h){const c={tr:h&&!hD?h.tr:JSON.stringify(TR),ls:localStorage.getItem("wk1")||"[]",pl:JSON.stringify(plan()),pb:localStorage.getItem("plans1")||"[]",m:M?JSON.stringify(M):"",dw:DW?1:0};hD=0;return c}
+function hSnap(){if(hTm){clearTimeout(hTm);hTm=null}if(hB||!hS.length)return;const h=hS[hI],c=hCap(h);
+  if(c.tr===h.tr&&c.ls===h.ls&&c.pl===h.pl&&c.pb===h.pb&&c.m===h.m&&c.dw===h.dw)return;hS.length=hI+1;hS.push(c);hI=hS.length-1;hTrim()}
+function hTrim(){const sz=c=>c.tr.length+c.ls.length+c.pl.length+c.pb.length+c.m.length;let n=hS.reduce((x,c)=>x+sz(c),0);while(hS.length>2&&(hS.length>60||n>6e7)){n-=sz(hS.shift());hI--}}
+function hReset(){if(hTm){clearTimeout(hTm);hTm=null}hD=1;hS=[hCap(null)];hI=0}
+function hRebase(){hD=1;if(hS[hI])hS[hI]=hCap(null)}
+function hApply(a,b){hB=1;try{const now=Date.now();
+  const mix=(cur,arr,k)=>{const cm=new Map(cur.map(e=>[e.id,e])),ids=new Set(arr.map(e=>e.id)),rm=cur.filter(e=>!ids.has(e.id)),rs=new Set(rm.map(e=>e.id));
+    TB=TB.filter(z=>!(z.k===k&&(ids.has(z.id)||rs.has(z.id))));for(const e of rm)TB.push({id:e.id,k,u:now});
+    return arr.map(e=>{const o=cm.get(e.id);return o&&JSON.stringify(o)===JSON.stringify(e)?o:{...e,u:now}})};
+  if(a.tr!==b.tr){TR=mix(TR,JSON.parse(b.tr),"t");saveTR()}
+  if(a.ls!==b.ls)LS.set(mix(LS.get(),JSON.parse(b.ls),"d"));
+  if(a.pb!==b.pb)PLIB.set(mix(PLIB.get(),JSON.parse(b.pb),"p"));
+  if(a.pl!==b.pl||a.pb!==b.pb){PL=JSON.parse(b.pl);if(PL.sid){const it=PLIB.get().find(x=>x.id===PL.sid);if(it)PL.u=it.u}try{localStorage.setItem("pl1",JSON.stringify(PL))}catch(e){}}
+  if(a.m!==b.m&&b.m)M=JSON.parse(b.m);
+  saveTB();PIN=null;PS.se=null;PS.cut=[]}finally{hB=0}}
+function hGo(dir){hSnap();if(!hS.length)return false;const cd=hS[hI].dw;let j=hI+dir;while(j>=0&&j<hS.length&&hS[j].dw!==cd)j+=dir;if(j<0||j>=hS.length)return false;
+  hApply(hS[hI],hS[j]);hI=j;
+  try{renderSaved()}catch(e){}try{if(M)render()}catch(e){}try{renderTrack()}catch(e){}try{renderPlan()}catch(e){}
+  hRebase();return true}
+function undoApp(){if(inField()){document.execCommand("undo");return}hGo(-1)}
+function redoApp(){if(inField()){document.execCommand("redo");return}hGo(1)}
+try{document.addEventListener("keydown",ev=>{if(typeof NAT!=="undefined"&&NAT)return;const k=String(ev.key).toLowerCase();if((ev.metaKey||ev.ctrlKey)&&!inField()&&(k==="z"||k==="y")){ev.preventDefault();k==="y"||ev.shiftKey?redoApp():undoApp()}})}catch(e){}
 // --- formulario ---
 const planEndOf=p=>{if(p.mode==="end"&&p.end&&p.end>=p.start)return p.end;const d=pD(p.start);d.setMonth(d.getMonth()+(+p.months||1));d.setDate(d.getDate()-1);return dS(d)};
 // planes (el abierto y los guardados) cuyo calendario incluye la fecha
@@ -831,7 +887,7 @@ function syncPush(){if(!NAT||!SYNC)return;clearTimeout(SPT);SPT=setTimeout(()=>{
 const syncOn=name=>{SYNC={name};try{planStash()}catch(e){}syncPush();stamp()},syncOff=()=>{SYNC=null;clearTimeout(SPT);stamp()};
 function syncIn(list){let S=stateNow();const s0=sig(S);
   for(const x of list){try{const d=typeof x==="string"?JSON.parse(x):x;if(d.app!=="workout-designer"||d.device===DEV)continue;S=mergeS(S,{designs:d.designs||[],done:(d.done||[]).map(norm),tombs:d.tombs||[],plans:d.plans||[]})}catch(e){}}
-  if(sig(S)!==s0)applyS(S);stamp()}
+  if(sig(S)!==s0){applyS(S);hReset()}stamp()}
 function backup(){const u=new TextEncoder().encode(JSON.stringify({app:"workout-designer",v:4,at:Date.now(),lang:LANG,designs:LS.get(),done:TR,tombs:TB,plans:(planStash(),PLIB.get())})),n="workout-designer-"+new Date().toISOString().slice(0,10)+".json";
   if(NAT){NAT.postMessage({a:"save",n,d:b64(u)});return}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:"application/json"}));a.download=n;a.click()}
@@ -862,5 +918,5 @@ document.addEventListener("dragover",e=>e.preventDefault());
 document.addEventListener("drop",e=>{e.preventDefault();const f=[...(e.dataTransfer.files||[])].find(x=>/\.workout$/i.test(x.name));f&&abrir(f)});
 let l0;try{l0=localStorage.getItem("wl")}catch(e){}
 if(!L[l0])l0=(navigator.languages||[navigator.language||"en"]).map(x=>x.slice(0,2).toLowerCase()).find(x=>L[x])||"en";
-T=L[l0].split("|");LANG=l0;nuevo();setLang(l0);if(NAT)NAT.postMessage({a:"ready"});
+T=L[l0].split("|");LANG=l0;nuevo();setLang(l0);hReset();if(NAT)NAT.postMessage({a:"ready"});
 </script></body></html>
