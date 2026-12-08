@@ -351,6 +351,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         add(L("sync", "Sincronizar con una carpeta…"), "", [], #selector(chooseSyncFolder(_:)), "")
         add(L("unsync", "Dejar de sincronizar"), "", [], #selector(stopSync(_:)), "")
 
+        let editItem = NSMenuItem(); main.addItem(editItem)
+        let edit = NSMenu(title: L("edit", "Edición")); editItem.submenu = edit
+        let undo = edit.addItem(withTitle: L("undo", "Deshacer"), action: #selector(undoPage(_:)), keyEquivalent: "z"); undo.target = self
+        let redo = edit.addItem(withTitle: L("redo", "Rehacer"), action: #selector(redoPage(_:)), keyEquivalent: "z"); redo.target = self
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        edit.addItem(.separator())
+        edit.addItem(withTitle: L("cut", "Cortar"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("copy", "Copiar"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("paste", "Pegar"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("selall", "Seleccionar todo"), action: #selector(NSResponder.selectAll(_:)), keyEquivalent: "a")
+
         let planItem = NSMenuItem(); main.addItem(planItem)
         let plan = NSMenu(title: L("plans", "Planes de entrenamiento")); planItem.submenu = plan
         func addPlan(_ title: String, _ key: String, _ mods: NSEvent.ModifierFlags, _ sel: Selector, _ obj: String) {
@@ -367,17 +378,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         addPlan(L("pdl", "Descargar plan de entrenamiento"), "s", [.command, .option, .shift], #selector(runJS(_:)), "planMenu('dl')")
         plan.addItem(.separator())
         addPlan(L("plib", "Planes de entrenamiento guardados"), "", [], #selector(runJS(_:)), "planMenu('lib')")
-
-        let editItem = NSMenuItem(); main.addItem(editItem)
-        let edit = NSMenu(title: L("edit", "Edición")); editItem.submenu = edit
-        let undo = edit.addItem(withTitle: L("undo", "Deshacer"), action: #selector(undoPage(_:)), keyEquivalent: "z"); undo.target = self
-        let redo = edit.addItem(withTitle: L("redo", "Rehacer"), action: #selector(redoPage(_:)), keyEquivalent: "z"); redo.target = self
-        redo.keyEquivalentModifierMask = [.command, .shift]
-        edit.addItem(.separator())
-        edit.addItem(withTitle: L("cut", "Cortar"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: L("copy", "Copiar"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: L("paste", "Pegar"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: L("selall", "Seleccionar todo"), action: #selector(NSResponder.selectAll(_:)), keyEquivalent: "a")
 
         NSApp.mainMenu = main
     }
