@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="1.4.2"><meta name="min-shell" content="1.3.8.2">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="1.4.3"><meta name="min-shell" content="1.3.8.2">
 <title>.workout designer</title>
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--bg2:#e9e9ee;--seg:#fff;--tx:#000;--mu:#6e6e73;--ln:#e5e5ea;--ac:#8e5cf0;--lime:#4f9a00;--ej:#0a84d6;--re:#c79a00;color-scheme:light dark}
@@ -166,6 +166,8 @@ body.nat #iw{display:none!important}
 /* v1.4 */
 #asp{width:100%;margin:12px 0}
 
+/* v1.4.3 */
+.kb .elist .er:not(.sel):hover{background:transparent;transform:none}
 /* v1.4.2 */
 #ovu .eact{flex-wrap:wrap;justify-content:flex-end}
 </style></head><body>
@@ -920,11 +922,13 @@ function viewH(e){const _tile=(k,l,v)=>v?`<div><span class="vl"><i class="vi" st
   return `<div class="vin vgrid${maps?"":" one"}">${data}${maps?`<div class="vmaps">${maps}</div>`:""}${!mu&&e.laps&&e.laps.length?`<div class="vlaps">${lapsH(e.laps,e.sport)}</div>`:""}</div>`}
 function paintView(){const L=filtered(),ok=i=>i&&L.some(e=>e.id===i),id=ok(PIN)?PIN:L[0]&&L[0].id,e=L.find(x=>x.id===id),s=selId(L),v=$("#vw5");
   v.innerHTML=e?viewH(e):"";v.hidden=!!COL.lst;document.querySelectorAll(".er").forEach(r=>r.classList.toggle("sel",r.dataset.id===s))}
+var KB0=null;
+try{document.addEventListener("mousemove",e=>{if(!document.body.classList.contains("kb"))return;if(!KB0){KB0=[e.screenX,e.screenY];return}if(Math.abs(e.screenX-KB0[0])+Math.abs(e.screenY-KB0[1])>3){document.body.classList.remove("kb");KB0=null}})}catch(e){}
 const pin=id=>{PIN=id;paintView()};
 try{document.addEventListener("keydown",e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;if(TAB!=="s"||CV.v!=="l"||COL.lst||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||inField()||document.querySelector(".ov"))return;
   const a=document.activeElement;if(a&&/^(SELECT|BUTTON)$/.test(a.tagName)&&a.closest&&!a.closest(".er"))return;
   const L=filtered();if(!L.length)return;const i=L.findIndex(x=>x.id===selId(L)),n=L[Math.max(0,Math.min(L.length-1,i+(e.key==="ArrowDown"?1:-1)))];if(!n)return;e.preventDefault();
-  if(n.id!==selId(L)){pin(n.id);const r=document.querySelector('.er[data-id="'+n.id+'"]');if(r&&r.scrollIntoView)r.scrollIntoView({block:"nearest"})}})}catch(e){}
+  document.body.classList.add("kb");KB0=null;if(n.id!==selId(L)){pin(n.id);const r=document.querySelector('.er[data-id="'+n.id+'"]');if(r&&r.scrollIntoView)r.scrollIntoView({block:"nearest"})}})}catch(e){}
 function renderTrack(){if(!FM)FM=newFM();
   const ys=[...new Set(TR.map(e=>e.date.slice(0,4)))].sort().reverse();if(!FL.y)FL.y=ys[0]||String(new Date().getFullYear());if(!ys.includes(FL.y))ys.push(FL.y);if(!FL.mo)FL.mo=todayL().slice(0,7);
   if(!hasF("imp"))FL.io=false;if(!hasF("comp"))FL.co=false;
