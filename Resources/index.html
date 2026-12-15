@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="1.6.0"><meta name="min-shell" content="1.3.8.2">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="1.6.1"><meta name="min-shell" content="1.3.8.2">
 <title>.workout designer</title>
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--bg2:#e9e9ee;--seg:#fff;--tx:#000;--mu:#6e6e73;--ln:#e5e5ea;--ac:#8e5cf0;--lime:#4f9a00;--ej:#0a84d6;--re:#c79a00;color-scheme:light dark}
@@ -893,7 +893,11 @@ function editDone(id){const e=TR.find(x=>x.id===id);if(!e)return;COL.frm=0;
   FM={...fromSeg(e),eid:e.id,sport:e.sport,date:e.date,time:e.time||"",dt:1,design:e.design||"",name:e.name||"",kind:e.kind||"tri",segs:(e.segs||[]).map(fromSeg),comp:!!e.comp,imp:!!e.imp};
   renderTrack();const f=$("#s_frm");f&&f.scrollIntoView&&f.scrollIntoView({behavior:"smooth",block:"start"})}
 const cancelEdit=()=>{FM=newFM();renderTrack()};
-function delDone(id){tomb(id,"t");TR=TR.filter(e=>e.id!==id);if(PIN===id)PIN=null;if(FM&&FM.eid===id)FM=newFM();saveTR();renderTrack()}
+// tras borrar: la lista (y la página) siguen donde estaban y queda marcado un entrenamiento cercano (del mismo día si lo hay) en vez de saltar al primero
+function nextSel(L,id){const i=L.findIndex(e=>e.id===id);if(i<0)return null;const d=L[i].date.slice(0,10),o=L.find(e=>e.id!==id&&e.date.slice(0,10)===d);return((o||L[i+1]||L[i-1])||{}).id||null}
+function delDone(id){const L0=filtered(),wasSel=selId(L0)===id,nx=wasSel?nextSel(L0,id):null,el=$("#elist"),st=el?el.scrollTop:0,sy=typeof window!=="undefined"?window.scrollY||0:0;
+  tomb(id,"t");TR=TR.filter(e=>e.id!==id);if(PIN===id||wasSel)PIN=nx;if(FM&&FM.eid===id)FM=newFM();saveTR();renderTrack();
+  const e2=$("#elist");if(e2)e2.scrollTop=st;try{window.scrollTo(0,sy)}catch(_){}}
 // --- filtros, totales, lista y visor ---
 const hasF=k=>TR.some(e=>e[k]&&(!FL.sp||(FL.sp==="multi"?e.sport==="multi":(e.sport!=="multi"||FL.mu)&&parts(e).some(p=>p.sport===FL.sp))));
 const hasMS=sp=>!!sp&&sp!=="multi"&&TR.some(e=>e.sport==="multi"&&(e.segs||[]).some(s=>s.sport===sp));
@@ -938,7 +942,7 @@ function cvH(L,s){const by={},now=new Date(),cy=now.getFullYear(),cm=now.getMont
       c+=`<div class="cvd${E.length?" has":""}${ds===td?" tdy":""}${ds===sel?" sel":""}"${E.length?` onclick="calDay('${ds}')" onmouseenter="cvTip(this,'${ds}')" onmouseleave="cvTipHide()"`:""}><span>${d}</span>${E.length===1?(c1?sic(E[0].sport).replace("var(--lime)",c1):sic(E[0].sport)):E.length>1?`<span class="gd">${E.slice(0,6).map(e=>`<i style="background:${cvCol(e)||"#30d158"}"></i>`).join("")}</span>`:""}</div>`}
     const nm=new Date(y,m,1).toLocaleDateString(LANG,{month:"long"});return`<div class="cvm"><b>${esc(nm.charAt(0).toUpperCase()+nm.slice(1))} ${y}</b><div class="cvg">${wd}${c}</div></div>`};
   const ys=`<div class="ys" id="ys">${[...Array(cy-y0+1)].map((_,k)=>`<button data-y="${y0+k}" class="${y0+k===CV.y?"on":""}" onclick="cvYear(${y0+k})">${y0+k}</button>`).join("")}</div>`;
-  const D=sel?(by[sel]||[]):[],dl=D.length>1?`<div class="cvdl">${D.map(e=>`<div class="er${e.id===s?" sel":""}" data-id="${e.id}" onclick="pin('${e.id}')">${sic(e.sport)}<div class="ei"><b>${esc(eTitle(e))}${flagI(e)}</b><span class="mu">${fmtWhen(e)}${e.name?" · "+esc(e.name):""}</span></div><div class="ed">${eData(e)}</div></div>`).join("")}</div>`:"";
+  const D=sel?(by[sel]||[]):[],dl=D.length>1?`<div class="cvdl">${D.map(e=>`<div class="er${e.id===s?" sel":""}" data-id="${e.id}" onclick="pin('${e.id}')">${sic(e.sport)}<div class="ei"><b>${esc(eTitle(e))}${flagI(e)}</b><span class="mu">${fmtWhen(e)}${e.name?" · "+esc(e.name):""}</span></div><div class="ed">${eData(e)}</div><button class="rb red" title="${esc(t(13))}" onclick="event.stopPropagation();askDelE('${e.id}')">${XI}</button></div>`).join("")}</div>`:"";
   return ys+`<div class="card cvc"><div class="cvs" id="cvs" onscroll="cvScroll()">${[...Array(n)].map((_,k)=>month(y0+Math.floor(k/12),k%12)).join("")}</div>${dl}</div>`}
 // posición de la tira de meses y año marcado
 function cvRestore(){try{cvRestore0()}catch(e){}}
