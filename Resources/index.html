@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="1.9.0"><meta name="min-shell" content="1.9.0"><script>try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.native)document.documentElement.classList.add("nat");if(window.__child)document.documentElement.classList.add("wch")}catch(e){}</script>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="1.9.1"><meta name="min-shell" content="1.9.1"><script>try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.native)document.documentElement.classList.add("nat");if(window.__child)document.documentElement.classList.add("wch")}catch(e){}</script>
 <title>.workout designer</title>
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--bg2:#e9e9ee;--seg:#fff;--tx:#000;--mu:#6e6e73;--ln:#e5e5ea;--ac:#8e5cf0;--lime:#4f9a00;--ej:#0a84d6;--re:#c79a00;color-scheme:light dark}
@@ -208,7 +208,7 @@ select,input{font:inherit;font-size:16px;border-radius:10px;border:0;background:
 .prf{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center;margin:14px 0 4px}.prf label{font-weight:600}.prs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.prf select{font:inherit;font-size:15px;padding:6px 12px;border-radius:12px;border:0;background:var(--bg2);color:var(--tx)}
 
 html.wch body>*:not(#wchild){display:none!important}
-html.wch body{margin:0;padding:0}
+html.wch,html.wch body{margin:0;padding:0;overflow:auto;height:auto}
 html.wch #wchild .ovc{max-width:none;width:100%;margin:0;border-radius:0;box-shadow:none;max-height:none;min-height:100vh;animation:none}
 .tgr{cursor:pointer;transition:box-shadow .2s}.tgr:hover,.tgr:focus-visible{box-shadow:inset 0 0 0 2px var(--ac);outline:none}
 </style></head><body>
@@ -1160,22 +1160,29 @@ const XIC='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="c
 let TG=null;
 function tgClose(){try{const o=document.getElementById("ovg");if(o)o.remove()}catch(e){}for(const q of[MAPS,MAPD])for(const k of["~tg_0","~tp_0"])delete q[k];TG=null}
 const tgS2D=s=>TG.R.tot?s/TG.R.tot*TG.Dt:0,tgD2S=d=>TG.Dt?d/TG.Dt*TG.R.tot:0;
-function tgReg(id,i,ed){try{const r=ed&&ed.g?{g:ed.g,s:{sport:ed.T.sport}}:routeOf(id,i);if(!r)return;const R=rtGeo(r.g);if(!R||!(R.tot>0))return;tgClose();
-  const se=r.g.ser,hasE=!!(se&&se.e&&se.d&&se.e.length>1&&se.d[se.d.length-1]>0),Dt=hasE?se.d[se.d.length-1]:0;
+function tgReg(id,i,ed){try{const r=ed&&ed.g?{g:ed.g,s:{sport:ed.T.sport}}:routeOf(id,i);if(!r)return;const R=rtGeo(r.g);if(!R||!(R.tot>0))return;tgClose();if(tgRegSend(r,id,i,ed))return;tgRegBuild(r,id,i,ed,null)}catch(e){}}
+function tgRegBuild(r,id,i,ed,host){
+  const R=rtGeo(r.g),se=r.g.ser,hasE=!!(se&&se.e&&se.d&&se.e.length>1&&se.d[se.d.length-1]>0),Dt=hasE?se.d[se.d.length-1]:0;
   TG={id,i,sport:r.s.sport,g:r.g,R,sa:ed?ed.sa:null,sb:ed?ed.sb:null,arm:null,hasE,Dt,w:[0,Dt],ed:ed?ed.T:null};MAPD["~tg_0"]=r.g;
-  const d=document.createElement("div");d.id="ovg";d.className="ov";
-  d.innerHTML=`<div class="card ovc ovw"><div class="tgh"><h3>${esc(px(ed?91:66))}</h3><button class="rb" onclick="${ed?`tgOpen('${ed.T.id}')`:"tgClose()"}" aria-label="${esc(px(82))}">${XIC}</button></div>${mapBox("~tg",0,320,true)}
+  const d=host||document.createElement("div");if(!host){d.id="ovg";d.className="ov"}
+  d.innerHTML=`<div class="card ovc ovw"><div class="tgh"><h3>${esc(px(ed?91:66))}</h3>${host?"":`<button class="rb" onclick="${ed?`tgOpen('${ed.T.id}')`:"tgClose()"}" aria-label="${esc(px(82))}">${XIC}</button>`}</div>${mapBox("~tg",0,320,true)}
 <div class="tgbt"><button class="pill" id="tgba" onclick="tgArm('a')">${esc(px(67))}</button><button class="pill" id="tgbb" onclick="tgArm('b')">${esc(px(68))}</button><button class="pill pri" id="tgbs" onclick="tgSave()">${esc(px(69))}</button></div>
 <div class="tgnm"><label for="tgn">${esc(px(70))}</label><input id="tgn" type="text" maxlength="60" autocomplete="off" onkeydown="if(event.key==='Enter')tgSave()"></div><div class="tgmsg" id="tgmsg">&nbsp;</div>${R.t?"":`<small class="mu">${esc(px(80))}</small>`}
 ${hasE?`<div class="tgc" id="tgc"><svg id="tgsvg" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true"></svg><span class="chy t" id="tgyt"></span><span class="chy b" id="tgyb"></span><i class="tgbd" id="tgbd" style="display:none"></i><i class="tgmk a" id="tgma" style="display:none"></i><i class="tgmk b" id="tgmb" style="display:none"></i><i class="chc" id="tgcur" style="display:none"></i><div class="tgzb"><button class="rb" aria-label="−" onclick="tgZoom(-1)">−</button><button class="rb" aria-label="+" onclick="tgZoom(1)">+</button></div></div><div class="chx" id="tgx"></div><div class="chh" id="tgrd">&nbsp;</div>`:""}</div>`;
-  document.body.appendChild(d);initMaps();const m=MAPS["~tg_0"];
+  if(!host)document.body.appendChild(d);initMaps();const m=MAPS["~tg_0"];
   if(m){m.hook=tgHook;m.cb=ll=>{if(!TG||!TG.arm)return;const q=tgPick(ll);if(q!=null){TG._m=1;tgMark(q)}};mapRender(m)}
   const c=document.getElementById("tgc");if(c){let dr=null;
     c.addEventListener("pointerdown",ev=>{if(ev.target.closest&&ev.target.closest(".tgzb"))return;dr={x:ev.clientX,w:TG.w.slice(),mv:0};try{c.setPointerCapture(ev.pointerId)}catch(e){}});
     c.addEventListener("pointermove",ev=>{const b=c.getBoundingClientRect();if(dr&&ev.buttons){const dx=ev.clientX-dr.x;dr.mv=Math.max(dr.mv,Math.abs(dx));if(dr.mv>4){const W=dr.w[1]-dr.w[0];let w0=dr.w[0]-dx/b.width*W,w1=w0+W;if(w0<0){w0=0;w1=W}if(w1>TG.Dt){w1=TG.Dt;w0=w1-W}TG.w=[w0,w1];tgDraw();tgFitMap();return}}tgHover(ev,b)});
     c.addEventListener("pointerup",ev=>{const b=c.getBoundingClientRect();if(dr&&dr.mv<=4&&TG&&TG.arm)tgMark(tgD2S(TG.w[0]+(ev.clientX-b.left)/b.width*(TG.w[1]-TG.w[0])));dr=null});
     c.addEventListener("pointerleave",()=>{if(!TG)return;const q=document.getElementById("tgcur");if(q)q.style.display="none";const h=document.getElementById("tgrd");if(h)h.innerHTML="&nbsp;";mapDotF("~tg",0,-1)})}
-  if(ed)document.getElementById("tgn").value=ed.T.name;tgRefresh()}catch(e){}}
+  if(ed)document.getElementById("tgn").value=ed.T.name;tgRefresh()}
+// App de Mac: el registro/edición de un tramo también es una ventana nativa; solo trabaja con la geometría de la ruta y, al guardar, devuelve el tramo ya calculado a la ventana principal (la única que escribe datos)
+function tgRegSend(r,id,i,ed){try{if(!NAT||CH||globalThis.__wdInline)return false;const g=r.g,se=g.ser||{},key="reg_"+(ed?ed.T.id:id+"_"+i);
+  NAT.postMessage({a:"win",k:"reg",id:key,title:px(ed?91:66),w:860,h:900,p:JSON.stringify({mode:"reg",key,id,i,sport:r.s.sport,ed:ed?{T:ed.T,sa:ed.sa,sb:ed.sb}:null,g:{pts:g.pts,ser:{d:se.d,e:se.e,pt:se.pt,ph:se.ph}},lang:LANG,pref:pref(),sat:satOn()})});return true}catch(e){return false}}
+function winSave(n,edId){try{if(!n||!Array.isArray(n.pts)||n.pts.length<2||!n.name)return;n.u=Date.now();
+  if(edId){const o=TRM.find(x=>x.id===edId);if(o){o.name=n.name;o.pts=n.pts;o.dist=n.dist;o.u=n.u;TRV++;saveTRM();msg(px(78));paintView();tgOpen(o.id);return}}
+  TRM.push(n);saveTRM();msg(px(78));paintView()}catch(e){}}
 function tgEdit(id){try{const T=TRM.find(x=>x.id===id);if(!T)return;const ps=trPasses(T);let b=null;for(const q of ps)if(!b||q.dur<b.dur)b=q;
   if(b){const r=routeOf(b.eid,b.i);if(r&&r.g){tgReg(b.eid,b.i,{T,sa:b.s0,sb:b.s1});return}}
   // sin pasos (el entrenamiento de origen ya no está): se edita sobre la propia trayectoria del tramo
@@ -1192,6 +1199,7 @@ function tgRefresh(bad){const T=TG;if(!T)return;const q=x=>document.getElementBy
   let h="&nbsp;",c="tgmsg";if(bad){h=esc(px(77));c+=" bad"}else if(T.arm)h=esc(px(76));else if(T.sa!=null&&T.sb!=null)h=fmtDist(T.sa,T.sport)+" → "+fmtDist(T.sb,T.sport)+" · "+fmtDist(Math.abs(T.sb-T.sa),T.sport);if(T.multi)h+=" · "+esc(px(101,{p:T.multi}));
   q("tgmsg").innerHTML=h;q("tgmsg").className=c;q("tgn").classList.toggle("bad",!!bad&&!q("tgn").value.trim());const m=MAPS["~tg_0"];if(m)mapRender(m);tgDraw()}
 function tgSave(){const T=TG;if(!T)return;const name=document.getElementById("tgn").value.trim();if(T.sa==null||T.sb==null||!(T.sb-T.sa>=100)||!name){tgRefresh(true);return}
+  if(CH){try{NAT.postMessage({a:"winsave",t:JSON.stringify(trMake(T.R,T.sa,T.sb,name,T.sport)),ed:T.ed?T.ed.id:""})}catch(e){}return}
   if(T.ed){const n=trMake(T.R,T.sa,T.sb,name,T.sport),o=T.ed;o.name=n.name;o.pts=n.pts;o.dist=n.dist;o.u=Date.now();TRV++;saveTRM();msg(px(78));paintView();tgOpen(o.id);return}
   TRM.push(trMake(T.R,T.sa,T.sb,name,T.sport));saveTRM();tgClose();msg(px(78));paintView()}
 // gráfica de desnivel del registro: ventana [w0,w1] en metros recorridos (con zoom y desplazamiento); el mapa sigue a la ventana
@@ -1217,10 +1225,12 @@ ${so.length?`<div class="tgp tgph"><span>${esc(px(75))}</span><span>${esc(px(72)
 // App de Mac: la ventana de pasos es una ventana NATIVA aparte (otro WKWebView sin almacenamiento propio); la página le pasa los datos ya calculados
 const CH=!!globalThis.__child;let CHP=null;
 function tgWinSend(T,upd){try{if(!NAT||CH||globalThis.__wdInline)return false;const ps=trPasses(T).map(q=>({date:q.date,time:q.time,s0:q.s0,s1:q.s1,dur:q.dur,v:q.v,hr:q.hr,pos:q.pos,eid:q.eid,i:q.i}));
-  NAT.postMessage({a:"win",k:upd?"tgu":"tg",id:T.id,title:T.name,w:780,h:800,p:JSON.stringify({T,ps,lang:LANG,pref:pref(),sat:satOn()})});return true}catch(e){return false}}
+  NAT.postMessage({a:"win",k:upd?"tgu":"tg",id:T.id,title:T.name,w:780,h:800,p:JSON.stringify({key:T.id,T,ps,lang:LANG,pref:pref(),sat:satOn()})});return true}catch(e){return false}}
 function winInit(p){try{if(!p)return;CHP=p;PRF=Object.assign({},p.pref||{});try{KS.setItem("wpref",JSON.stringify(PRF))}catch(e){}SAT=!!p.sat;
-  if(p.lang&&p.lang!==LANG)setLang(p.lang);applyTheme();TRM=[p.T];
+  if(p.lang&&p.lang!==LANG)setLang(p.lang);applyTheme();
   let d=document.getElementById("wchild");if(!d){d=document.createElement("div");d.id="wchild";document.body.appendChild(d)}
+  if(p.mode==="reg"){delete MAPS["~tg_0"];TG=null;tgRegBuild({g:p.g,s:{sport:p.sport}},p.id,p.i,p.ed,d);document.title=px(p.ed?91:66);return}
+  TRM=[p.T];
   for(const k of["~tp_0"]){delete MAPS[k]}d.innerHTML=tgHtml(p.T,p.ps,true);initMaps();document.title=p.T.name}catch(e){}}
 function tgWinAct(k,e,i){try{if(CHP)NAT.postMessage({a:"winact",k,id:CHP.T.id,e:e||"",i:i==null?-1:i})}catch(x){}}
 function winAct(k,id,e,i){if(k==="edit")tgEdit(id);else if(k==="del")tgDel(id);else if(k==="go")goWorkout(e,i)}
@@ -1231,7 +1241,7 @@ function goWorkout(eid,i){try{const e=TR.find(x=>x.id===eid);if(!e)return;if(!in
   const r=document.querySelector('.er[data-id="'+eid+'"]');if(r&&r.scrollIntoView)r.scrollIntoView({block:"nearest"});
   const v=document.getElementById("vw5");if(v&&v.scrollIntoView)setTimeout(()=>{try{v.scrollIntoView({block:"start",behavior:"smooth"})}catch(x){}},60)}catch(x){}}
 function tgGo(eid,i){tgClose();goWorkout(eid,i)}
-try{if(CH)document.addEventListener("keydown",e=>{if(e.key==="Escape"&&CHP)NAT.postMessage({a:"winclose",id:CHP.T.id})})}catch(e){}
+try{if(CH)document.addEventListener("keydown",e=>{if(e.key==="Escape"&&CHP)NAT.postMessage({a:"winclose",id:CHP.key||CHP.T.id})})}catch(e){}
 function tgOpen(id){try{const T=TRM.find(x=>x.id===id);if(!T)return;tgClose();if(tgWinSend(T))return;const ps=trPasses(T);
   const d=document.createElement("div");d.id="ovg";d.className="ov";d.onclick=e=>{if(e.target===d)tgClose()};
   d.innerHTML=tgHtml(T,ps,false);
