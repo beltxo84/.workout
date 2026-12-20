@@ -1,22 +1,59 @@
 import Cocoa
 import WebKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate, NSMenuItemValidation {
+// WKWebView sin la opción «Reload» del menú contextual (al usarla la página se quedaba bloqueada)
+final class WebView: WKWebView {
+    override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
+        super.willOpenMenu(menu, with: event)
+        let quitar = ["WKMenuItemIdentifierReload", "WKMenuItemIdentifierGoBack", "WKMenuItemIdentifierGoForward"]
+        for item in menu.items where quitar.contains(item.identifier?.rawValue ?? "") { menu.removeItem(item) }
+        while let primero = menu.items.first, primero.isSeparatorItem { menu.removeItem(primero) }
+        while let ultimo = menu.items.last, ultimo.isSeparatorItem { menu.removeItem(ultimo) }
+    }
+}
+
+// Mensajes de una ventana secundaria (p. ej. la de pasos de un tramo) hacia el AppDelegate
+final class ChildBridge: NSObject, WKScriptMessageHandler {
+    weak var app: AppDelegate?
+    let id: String
+    init(app: AppDelegate, id: String) { self.app = app; self.id = id }
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let a = body["a"] as? String else { return }
+        app?.childMessage(id, a, body)
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKUIDelegate, NSMenuItemValidation, NSWindowDelegate {
     var window: NSWindow!
     var web: WKWebView!
     var syncFolder: URL?                    // carpeta de sincronización (Google Drive, iCloud Drive, Dropbox…)
     var syncTimer: Timer?
     var seen: [String: Date] = [:]
+    var currentTab = "d"                  // pestaña visible en la página (d = Diseñar, s = Seguimiento, p = Planes)
+    var pageHTML: String?                // la página (incluida o descargada) que también cargan las ventanas secundarias
+    var kids: [String: (win: NSWindow, web: WebView, bridge: ChildBridge)] = [:]
+    var kidInit: [String: String] = [:]  // datos (JSON) que la ventana recibe al estar lista
+    var awaitFit = Set<String>()         // ventanas secundarias creadas pero aún sin mostrar (esperan su alto)
+    var manualSize = Set<String>()       // ventanas secundarias que el usuario ha redimensionado a mano (no se ajustan solas)
     var labels: [String: String] = [:]   // textos del menú, enviados por la página en el idioma elegido
 
     func L(_ key: String, _ fallback: String) -> String { labels[key] ?? fallback }
 
+    func applyTheme(_ v: String) {
+        switch v {
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        default: NSApp.appearance = nil
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        applyTheme(UserDefaults.standard.string(forKey: "theme") ?? "auto")
         buildMenu()
 
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "native")
-        web = WKWebView(frame: .zero, configuration: config)
+        web = WebView(frame: .zero, configuration: config)
         web.uiDelegate = self
 
         window = NSWindow(
@@ -25,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             backing: .buffered, defer: false)
         window.title = ".workout designer"
         window.contentView = web
+        window.delegate = self
         window.setFrameAutosaveName("MainWindow")
         if !window.setFrameUsingName("MainWindow") { window.center() }
         window.makeKeyAndOrderFront(nil)
@@ -32,6 +70,134 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         loadPage()
         NSApp.activate(ignoringOtherApps: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.checkUpdates(manual: false) }
+    }
+
+    // MARK: Ventanas secundarias nativas
+    // Cada una es un WKWebView con la misma página pero con almacenamiento NO persistente (no toca los datos reales):
+    // la página principal le manda los datos ya calculados y la ventana avisa de sus acciones (editar, borrar).
+    func openChild(_ id: String, title: String, w: CGFloat, h: CGFloat, payload: String, onlyUpdate: Bool) {
+        if let k = kids[id] {
+            kidInit[id] = payload
+            k.web.evaluateJavaScript("winInit(\(payload))", completionHandler: nil)
+            if !onlyUpdate { k.win.title = title; k.win.makeKeyAndOrderFront(nil) }
+            return
+        }
+        if onlyUpdate { return }
+        guard let html = pageHTML else { return }
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = WKWebsiteDataStore.nonPersistent()
+        let bridge = ChildBridge(app: self, id: id)
+        cfg.userContentController.add(bridge, name: "native")
+        cfg.userContentController.addUserScript(WKUserScript(source: "window.__child = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let v = WebView(frame: .zero, configuration: cfg)
+        v.uiDelegate = self
+        let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: w, height: h),
+                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        win.title = title
+        win.contentView = v
+        win.isReleasedWhenClosed = false
+        win.contentMinSize = NSSize(width: 520, height: 180)
+        win.delegate = self
+        win.acceptsMouseMovedEvents = true     // el seguimiento del cursor sobre las gráficas no debe depender de qué ventana está activa
+        // Tamaño y posición DENTRO de la zona visible de la pantalla (si no, la parte baja de la ventana, p. ej. la gráfica de desnivel, queda fuera)
+        let vis = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 800)
+        win.setContentSize(NSSize(width: min(w, vis.width - 40), height: min(h, vis.height - 90)))
+        let f = window.frame, off = CGFloat(kids.count) * 28
+        var x = f.maxX - 80 + off, y = f.maxY - 60 - off          // esquina superior izquierda deseada
+        x = max(vis.minX + 10, min(x, vis.maxX - win.frame.width - 10))
+        y = max(vis.minY + win.frame.height + 10, min(y, vis.maxY - 10))
+        win.setFrameTopLeftPoint(NSPoint(x: x, y: y))
+        kids[id] = (win, v, bridge)
+        kidInit[id] = payload
+        v.loadHTMLString(html, baseURL: URL(string: "https://workout.local/"))
+        if fitEnabled && !id.hasPrefix("pg") {   // las ventanas de gráficas ("pgk", "pgt_…") se redimensionan a mano y no se ajustan solas
+            // la ventana no se muestra hasta recibir el alto de su contenido (así sale ya a su medida); si tarda, se muestra igualmente
+            awaitFit.insert(id)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let self = self, self.awaitFit.contains(id), let k = self.kids[id] else { return }
+                self.awaitFit.remove(id)
+                k.win.makeKeyAndOrderFront(nil)
+            }
+        } else {
+            win.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    // ajuste automático del alto de las ventanas secundarias (se desactiva con «defaults write app.workoutdesigner.mac fitWindows -bool false»)
+    var fitEnabled: Bool { (UserDefaults.standard.object(forKey: "fitWindows") as? Bool) ?? true }
+
+    func childMessage(_ id: String, _ a: String, _ body: [String: Any]) {
+        switch a {
+        case "ready":
+            kids[id]?.web.evaluateJavaScript("winInit(\(kidInit[id] ?? "null"))", completionHandler: nil)
+        case "winact":
+            guard let k = body["k"] as? String, ["edit", "del", "go", "vedit", "route", "reg", "tgo"].contains(k) else { return }
+            let clean: (String) -> String = { $0.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" } }
+            let safe = clean(id), e = clean((body["e"] as? String) ?? "")
+            let i = (body["i"] as? NSNumber)?.intValue ?? -1
+            window.makeKeyAndOrderFront(nil)
+            web.evaluateJavaScript("winAct('\(k)','\(safe)','\(e)',\(i))", completionHandler: nil)
+        case "winsave":
+            // el registro de un tramo devuelve el tramo ya calculado; la ventana principal lo guarda
+            guard let t = body["t"] as? String else { return }
+            let ed = ((body["ed"] as? String) ?? "").filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+            window.makeKeyAndOrderFront(nil)
+            web.evaluateJavaScript("winSave(\(t),'\(ed)')", completionHandler: nil)
+            kids[id]?.win.close()
+        case "winclose":
+            kids[id]?.win.close()
+        case "winfit":
+            // la página manda el alto de su contenido. Al abrirse (o al recibir contenido nuevo, r = 1) TODAS las ventanas se ajustan; después, solo el visor ("view_…")
+            // sigue los cambios de contenido (gráficas, tramos, series). Si el usuario redimensiona a mano, esa ventana deja de ajustarse.
+            guard fitEnabled, let k = kids[id], let hh = (body["h"] as? NSNumber)?.doubleValue, hh > 0 else { return }
+            let awaiting = awaitFit.contains(id)
+            let refit = ((body["r"] as? NSNumber)?.intValue ?? 0) == 1
+            if !awaiting && (manualSize.contains(id) || !(id.hasPrefix("view_") || refit)) { return }
+            let vis = (k.win.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 800)
+            let cur = k.win.contentRect(forFrameRect: k.win.frame)
+            let nh = max(180, min(CGFloat(hh), vis.height - 60))
+            if abs(nh - cur.height) >= 4 {
+                var fr = k.win.frameRect(forContentRect: NSRect(x: 0, y: 0, width: cur.width, height: nh))
+                fr.origin.x = k.win.frame.origin.x
+                fr.origin.y = k.win.frame.maxY - fr.height               // se mantiene la esquina superior izquierda
+                if fr.origin.y < vis.minY { fr.origin.y = vis.minY }
+                if fr.maxY > vis.maxY { fr.origin.y = vis.maxY - fr.height }
+                k.win.setFrame(fr, display: !awaiting, animate: false)
+                // tras cambiar el tamaño se renuevan las zonas de seguimiento del ratón y el foco de la web (si no, la ventana dejaba de responder al ratón)
+                DispatchQueue.main.async {
+                    k.web.updateTrackingAreas()
+                    k.win.invalidateCursorRects(for: k.web)
+                    k.win.makeFirstResponder(k.web)
+                }
+            }
+            if awaiting { awaitFit.remove(id); k.win.makeKeyAndOrderFront(nil) }
+        default: break   // la ventana secundaria no controla menú, pestaña, tema ni sincronización
+        }
+    }
+
+    // si el usuario arrastra el borde de una ventana secundaria, se deja de ajustar sola
+    func windowWillStartLiveResize(_ n: Notification) {
+        guard let w = n.object as? NSWindow, let id = kids.first(where: { $0.value.win === w })?.key else { return }
+        manualSize.insert(id)
+    }
+
+    func windowWillClose(_ n: Notification) {
+        guard let w = n.object as? NSWindow else { return }
+        if w === window {
+            for (_, k) in kids { k.win.close() }
+            return
+        }
+        if let id = kids.first(where: { $0.value.win === w })?.key {
+            kids[id]?.web.configuration.userContentController.removeScriptMessageHandler(forName: "native")
+            kids[id] = nil
+            manualSize.remove(id)
+            kidInit[id] = nil
+            if id.hasPrefix("view_") {   // el visor de un entrenamiento se cierra: la página lo olvida (ya no se refresca)
+                let eid = String(id.dropFirst(5)).filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+                web.evaluateJavaScript("vwClosed('\(eid)')", completionHandler: nil)
+            }
+            awaitFit.remove(id)
+        }
     }
 
     // MARK: Actualizaciones (GitHub Releases)
@@ -75,6 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if cmp(v, ver) > 0 && cmp(need, shellVersion) <= 0 { html = h; ver = v }
         }
         pageVersion = ver
+        pageHTML = html
         // Origen estable (https) para que localStorage persista y crypto.randomUUID funcione.
         if let h = html { web.loadHTMLString(h, baseURL: URL(string: "https://workout.local/")) }
     }
@@ -157,6 +324,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             return
         }
         if action == "ready" { onReady(); return }
+        if action == "tab" {
+            if let t = body["t"] as? String { currentTab = t }
+            return
+        }
+        if action == "theme" {
+            if let v = body["v"] as? String { UserDefaults.standard.set(v, forKey: "theme"); applyTheme(v) }
+            return
+        }
+        if action == "win" {
+            if let k = body["k"] as? String, let id = body["id"] as? String, let p = body["p"] as? String {
+                openChild(id, title: (body["title"] as? String) ?? "", w: CGFloat((body["w"] as? NSNumber)?.doubleValue ?? 780),
+                          h: CGFloat((body["h"] as? NSNumber)?.doubleValue ?? 800), payload: p, onlyUpdate: k == "tgu" || k == "viewu")
+            }
+            return
+        }
+        if action == "winclose" {
+            if let id = body["id"] as? String { kids[id]?.win.close() }
+            return
+        }
+        if action == "syncchoose" { chooseSyncFolder(nil); return }
+        if action == "syncstop" { stopSync(nil); return }
         if action == "url" {
             if let u = body["u"] as? String, (u.hasPrefix("https://geojson.io/") || u.hasPrefix("https://www.google.com/maps/")), let url = URL(string: u) {
                 NSWorkspace.shared.open(url)
@@ -257,7 +445,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     @objc func undoPage(_ sender: Any?) { web.evaluateJavaScript("undoApp()", completionHandler: nil) }
     @objc func redoPage(_ sender: Any?) { web.evaluateJavaScript("redoApp()", completionHandler: nil) }
 
-    @objc func chooseSyncFolder(_ sender: NSMenuItem) {
+    @objc func chooseSyncFolder(_ sender: NSMenuItem?) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -274,7 +462,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
     }
 
-    @objc func stopSync(_ sender: NSMenuItem) {
+    @objc func stopSync(_ sender: NSMenuItem?) {
         syncTimer?.invalidate(); syncTimer = nil
         syncFolder = nil
         UserDefaults.standard.removeObject(forKey: "syncFolder")
@@ -306,7 +494,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(stopSync(_:)) { return syncFolder != nil }
+        // «Enviar el entrenamiento por AirDrop» solo cuando la pestaña Diseñar está visible
+        if (item.representedObject as? String) == "enviar()" { return currentTab == "d" }
         return true
     }
 
@@ -324,6 +513,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let upd = app.addItem(withTitle: L("upd", "Buscar actualizaciones…"), action: #selector(checkNow(_:)), keyEquivalent: "")
         upd.target = self
         app.addItem(.separator())
+        let prefs = app.addItem(withTitle: L("prefs", "Preferencias…"), action: #selector(runJS(_:)), keyEquivalent: ",")
+        prefs.target = self
+        prefs.representedObject = "prefOpen()"
+        app.addItem(.separator())
         app.addItem(withTitle: L("hide", "Ocultar .workout designer"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         app.addItem(.separator())
         app.addItem(withTitle: L("quit", "Salir de .workout designer"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -337,19 +530,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             item.representedObject = obj
             file.addItem(item)
         }
-        add(L("new", "Nuevo"), "n", [.command], #selector(runJS(_:)), "nuevo()")
+        add(L("new", "Diseñar nuevo entrenamiento"), "n", [.command], #selector(runJS(_:)), "nuevo()")
         add(L("open", "Abrir .workout"), "o", [.command], #selector(openFile(_:)), "workout")
-        file.addItem(.separator())
         add(L("save", "Guardar"), "s", [.command], #selector(runJS(_:)), "guardar()")
+        file.addItem(.separator())
         add(L("dl", "Descargar .workout"), "s", [.command, .shift], #selector(runJS(_:)), "bajar()")
-        add(L("share", "Enviar por AirDrop"), "", [], #selector(runJS(_:)), "enviar()")
+        add(L("share", "Enviar el entrenamiento por AirDrop"), "", [], #selector(runJS(_:)), "enviar()")
+        file.addItem(.separator())
+        add(L("frm", "Registrar entrenamiento completado"), "r", [.command], #selector(runJS(_:)), "frmNew()")
+        add(L("bulk", "Carga de .GPX, .FIT o .TCX…"), "", [], #selector(openFile(_:)), "gpx")
         file.addItem(.separator())
         add(L("backup", "Hacer copia de seguridad…"), "", [], #selector(runJS(_:)), "backup()")
         add(L("restore", "Cargar copia de seguridad…"), "", [], #selector(openFile(_:)), "backup")
-        add(L("bulk", "Carga de .GPX, .FIT o .TCX…"), "", [], #selector(openFile(_:)), "gpx")
-        file.addItem(.separator())
-        add(L("sync", "Sincronizar con una carpeta…"), "", [], #selector(chooseSyncFolder(_:)), "")
-        add(L("unsync", "Dejar de sincronizar"), "", [], #selector(stopSync(_:)), "")
 
         let editItem = NSMenuItem(); main.addItem(editItem)
         let edit = NSMenu(title: L("edit", "Edición")); editItem.submenu = edit
