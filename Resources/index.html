@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="2.1.0"><meta name="min-shell" content="2.1.0"><script>try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.native)document.documentElement.classList.add("nat");if(window.__child)document.documentElement.classList.add("wch")}catch(e){}</script>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="2.1.1"><meta name="min-shell" content="2.1.0"><script>try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.native)document.documentElement.classList.add("nat");if(window.__child)document.documentElement.classList.add("wch")}catch(e){}</script>
 <title>.workout designer</title>
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--bg2:#e9e9ee;--seg:#fff;--tx:#000;--mu:#6e6e73;--ln:#e5e5ea;--ac:#8e5cf0;--lime:#4f9a00;--ej:#0a84d6;--re:#c79a00;color-scheme:light dark}
@@ -1106,18 +1106,20 @@ let RTN=[];try{RTN=JSON.parse(KS.getItem("rt1")||"[]")||[]}catch(e){RTN=[]}
 let RTV=0,RTS={v:""};
 const saveRTN=()=>{try{KS.setItem("rt1",JSON.stringify(RTN))}catch(e){KS.fail(e)}RTV++;syncPush()};
 const RTSP=["bike","run","walk","hike","ow","row"],rtHav=(p,q)=>{const k=Math.cos(p[0]*Math.PI/180);return Math.hypot((p[1]-q[1])*111320*k,(p[0]-q[0])*110540)};
-function rtSig(e){const R=rtOf(e.gpx);if(!R||!(R.tot>=1000))return null;const S=[],D=[];for(let k=0;k<=20;k++)S.push(rtAt(R,R.tot*k/20));for(let k=0;k<=100;k++)D.push(rtAt(R,R.tot*k/100));return{e,R,sp:e.sport,tot:R.tot,a:R.P[0],b:R.P[R.n-1],S,D}}
-// mismo recorrido: distancia ±8 % (mín. 300 m), salida y llegada a menos de 250 m y cada punto cerca del otro recorrido en la misma zona (±10 %, mismo sentido)
-function rtSame(x,y){if(x.sp!==y.sp||Math.abs(x.tot-y.tot)>Math.max(300,.08*Math.max(x.tot,y.tot)))return false;if(rtHav(x.a,y.a)>250||rtHav(x.b,y.b)>250)return false;let mx=0,sm=0;
-  for(let k=0;k<x.S.length;k++){const f=k/(x.S.length-1),j0=Math.max(0,Math.floor((f-.1)*100)),j1=Math.min(100,Math.ceil((f+.1)*100));let m=1e9;for(let j=j0;j<=j1;j++){const d=rtHav(x.S[k],y.D[j]);if(d<m)m=d}if(m>mx)mx=m;sm+=m;if(mx>200)return false}
+function rtSig(e,g,i,sp){const R=rtGeo(g);if(!R||R.n<3||!(R.tot>=1000))return null;const S=[],D=[];for(let k=0;k<=20;k++)S.push(rtAt(R,R.tot*k/20));for(let k=0;k<=100;k++)D.push(rtAt(R,R.tot*k/100));return{e,g,i,k:i<0?e.id:e.id+"~"+i,R,sp,tot:R.tot,a:R.P[0],b:R.P[R.n-1],S,D}}
+// mismo recorrido: distancia ±8 % (mín. 300 m), salida y llegada a menos de 300 m y cada punto a menos de 250 m del otro recorrido en la misma zona (±10 %, mismo sentido), con una media de 70 m como mucho
+function rtSame(x,y){if(x.sp!==y.sp||Math.abs(x.tot-y.tot)>Math.max(300,.08*Math.max(x.tot,y.tot)))return false;if(rtHav(x.a,y.a)>300||rtHav(x.b,y.b)>300)return false;let mx=0,sm=0;
+  for(let k=0;k<x.S.length;k++){const f=k/(x.S.length-1),j0=Math.max(0,Math.floor((f-.1)*100)),j1=Math.min(100,Math.ceil((f+.1)*100));let m=1e9;for(let j=j0;j<=j1;j++){const d=rtHav(x.S[k],y.D[j]);if(d<m)m=d}if(m>mx)mx=m;sm+=m;if(mx>250)return false}
   return sm/x.S.length<=70}
 function rtsAll(){const v=TRV+"|"+RTV+"|"+TR.length;if(RTS.v===v)return RTS;const C=[];
-  const L=TR.filter(e=>e&&e.sport!=="multi"&&RTSP.includes(e.sport)&&e.gpx&&e.gpx.pts&&e.gpx.pts.length>2).sort((a,b)=>(a.date+(a.time||""))<(b.date+(b.time||""))?-1:(a.date+(a.time||""))>(b.date+(b.time||""))?1:0);
-  for(const e of L){let s=null;try{s=rtSig(e)}catch(x){}if(!s)continue;let hit=null;for(const c of C){if(c.sp===s.sp&&rtSame(c.rep,s)){hit=c;break}}if(hit)hit.m.push(s);else C.push({sp:s.sp,rep:s,m:[s]})}
+  const L=[],ok=g=>g&&g.pts&&g.pts.length>2;for(const e of TR){if(!e)continue;if(e.sport==="multi")(e.segs||[]).forEach((sg,i)=>{if(sg&&RTSP.includes(sg.sport)&&ok(sg.gpx))L.push({e,g:sg.gpx,i,sp:sg.sport})});else if(RTSP.includes(e.sport)&&ok(e.gpx))L.push({e,g:e.gpx,i:-1,sp:e.sport})}
+  const kd=x=>x.e.date+(x.e.time||"")+String(x.i+1).padStart(2,"0");L.sort((a,b)=>kd(a)<kd(b)?-1:kd(a)>kd(b)?1:0);
+  for(const x of L){let s=null;try{s=rtSig(x.e,x.g,x.i,x.sp)}catch(z){}if(!s)continue;const hits=C.filter(c=>c.sp===s.sp&&c.m.some(m=>rtSame(m,s)));
+    if(!hits.length){C.push({sp:s.sp,rep:s,m:[s]});continue}const c=hits[0];c.m.push(s);for(const o of hits.slice(1)){c.m.push(...o.m);C.splice(C.indexOf(o),1)}if(hits.length>1)c.m.sort((a,b)=>kd(a)<kd(b)?-1:kd(a)>kd(b)?1:0);c.rep=c.m[0]}
   const list=[],by=new Map(),used=new Set();
-  for(const c of C){if(c.m.length<2)continue;const ids=c.m.map(s=>s.e.id),rec=RTN.find(r=>!used.has(r.id)&&r.sp===c.sp&&(r.m||[]).some(x=>ids.includes(x))),id=rec?rec.id:"rt_"+ids[0];used.add(id);
+  for(const c of C){if(c.m.length<2)continue;const ids=c.m.map(s=>s.k),rec=RTN.find(r=>!used.has(r.id)&&r.sp===c.sp&&(r.m||[]).some(x=>ids.includes(x))),id=rec?rec.id:"rt_"+ids[0];used.add(id);
     const R=c.rep.R;let ep=2,P=rdp(R.P,ep);while(P.length>300&&ep<100){ep*=1.5;P=rdp(R.P,ep)}const tots=c.m.map(s=>s.tot).sort((a,b)=>a-b);
-    const ps=c.m.map(s=>{const e=s.e,dur=e.dur>0?e.dur:Math.round((s.R.t[s.R.n-1]-s.R.t[0])||0),dd=e.dist>0?e.dist:s.tot;return{eid:e.id,i:-1,date:e.date,time:e.time||"",s0:0,s1:Math.round(s.tot),dur,v:dur>0?dd/dur*3.6:0,hr:e.hr||0}}).filter(q=>q.dur>0);
+    const ps=c.m.map(s=>{const e=s.e,o=s.i<0?e:e.segs[s.i]||{},dur=o.dur>0?o.dur:s.R.t?Math.round((s.R.t[s.R.n-1]-s.R.t[0])||0):0,dd=o.dist>0?o.dist:s.tot;return{eid:e.id,i:s.i,date:e.date,time:e.time||"",s0:0,s1:Math.round(s.tot),dur,v:dur>0?dd/dur*3.6:0,hr:o.hr||0}}).filter(q=>q.dur>0);
     if(ps.length<2)continue;const so=[...ps].sort((x,y)=>x.dur-y.dur);so.forEach((q,i)=>{q.pos=i&&so[i-1].dur===q.dur?so[i-1].pos:i+1});
     const T={id,name:rec&&rec.name?rec.name:qx("R0"),sport:c.sp,pts:P.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),dist:Math.round(tots[tots.length>>1]),u:rec?rec.u:1,route:1,ps,m:ids};list.push(T);for(const x of ids)by.set(x,T)}
   RTS={v,list,by};return RTS}
@@ -1128,7 +1130,7 @@ function rtWinSend(T){try{if(!NAT||CH||globalThis.__wdInline)return false;const 
   NAT.postMessage({a:"win",k:"tg",id:T.id,title:T.name,w:780,h:800,p:JSON.stringify({key:T.id,T:TT,ps:T.ps,lang:LANG,pref:pref(),sat:satOn()})});return true}catch(e){return false}}
 function rtOpen(id){try{const T=rtFind(id);if(!T)return;tgClose();if(rtWinSend(T))return;const d=document.createElement("div");d.id="ovg";d.className="ov";d.onclick=e=>{if(e.target===d)tgClose()};d.innerHTML=tgHtml(T,T.ps,false);document.body.appendChild(d);initMaps()}catch(e){}}
 // filas «Ruta y Tramos» del visor: la ruta (si la hay) arriba y después los tramos
-function rowsFor(eid,i,sp){const rows=trRowsFor(eid,i,sp);if(i<0){try{const T=rtsAll().by.get(eid);if(T&&T.sport===sp){const q=T.ps.find(x=>x.eid===eid);if(q)rows.unshift({T,q,n:T.ps.length,best:Math.min(...T.ps.map(x=>x.dur))})}}catch(e){}}return rows}
+function rowsFor(eid,i,sp){const rows=trRowsFor(eid,i,sp);try{const T=rtsAll().by.get(i<0?eid:eid+"~"+i);if(T&&T.sport===sp){const q=T.ps.find(x=>x.eid===eid&&x.i===i);if(q)rows.unshift({T,q,n:T.ps.length,best:Math.min(...T.ps.map(x=>x.dur))})}}catch(e){}return rows}
 // --- deshacer / rehacer general (instantáneas de todo el estado) ---
 const pushU=()=>{},
   inField=()=>{const a=typeof document!=="undefined"&&document.activeElement;return a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=="file"?a:null};
