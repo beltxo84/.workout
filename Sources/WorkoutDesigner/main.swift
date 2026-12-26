@@ -131,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "ready":
             kids[id]?.web.evaluateJavaScript("winInit(\(kidInit[id] ?? "null"))", completionHandler: nil)
         case "winact":
-            guard let k = body["k"] as? String, ["edit", "del", "go", "vedit", "route", "reg", "tgo"].contains(k) else { return }
+            guard let k = body["k"] as? String, ["edit", "del", "go", "vedit", "route", "reg", "tgo", "rto", "rn"].contains(k) else { return }
             let clean: (String) -> String = { $0.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" } }
             let safe = clean(id), e = clean((body["e"] as? String) ?? "")
             let i = (body["i"] as? NSNumber)?.intValue ?? -1
@@ -553,6 +553,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         edit.addItem(withTitle: L("copy", "Copiar"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         edit.addItem(withTitle: L("paste", "Pegar"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: L("selall", "Seleccionar todo"), action: #selector(NSResponder.selectAll(_:)), keyEquivalent: "a")
+        for it in edit.items { it.tag = 7 }
+        edit.delegate = self
+        editMenu = edit
 
         let planItem = NSMenuItem(); main.addItem(planItem)
         let plan = NSMenu(title: L("plans", "Planes de entrenamiento")); planItem.submenu = plan
@@ -571,9 +574,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         plan.addItem(.separator())
         addPlan(L("plib", "Planes de entrenamiento guardados"), "", [], #selector(runJS(_:)), "planMenu('lib')")
 
+        // Equipamiento (2.1.0), a la derecha de Planes de entrenamiento
+        let eqItem = NSMenuItem(); main.addItem(eqItem)
+        let eq = NSMenu(title: L("eq", "Equipamiento")); eqItem.submenu = eq
+        let eqNew = NSMenuItem(title: L("eqnew", "Registrar nuevo equipamiento…"), action: #selector(runJS(_:)), keyEquivalent: "e")
+        eqNew.keyEquivalentModifierMask = [.command, .option]; eqNew.target = self; eqNew.representedObject = "eqNew()"; eq.addItem(eqNew)
+        let eqList = NSMenuItem(title: L("eqlist", "Ver equipamiento registrado"), action: #selector(runJS(_:)), keyEquivalent: "e")
+        eqList.keyEquivalentModifierMask = [.command, .shift]; eqList.target = self; eqList.representedObject = "eqList()"; eq.addItem(eqList)
+
         NSApp.mainMenu = main
+        // macOS mete sus opciones en Edición al arrancar o al abrir el menú: se quitan también un poco después
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.cleanEditMenu() }
+    }
+
+    var editMenu: NSMenu?
+    func cleanEditMenu() {
+        guard let m = editMenu else { return }
+        for it in m.items.reversed() where it.tag != 7 { m.removeItem(it) }
     }
 }
+
+// Edición: solo nuestras opciones (sin Writing Tools, Autorrelleno, Iniciar dictado ni Emojis y símbolos)
+extension AppDelegate: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) { if menu === editMenu { cleanEditMenu() } }
+    func menuWillOpen(_ menu: NSMenu) { if menu === editMenu { cleanEditMenu() } }
+}
+
+UserDefaults.standard.set(true, forKey: "NSDisabledDictationMenuItem")
+UserDefaults.standard.set(true, forKey: "NSDisabledCharacterPaletteMenuItem")
 
 let app = NSApplication.shared
 let delegate = AppDelegate()
