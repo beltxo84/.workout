@@ -1,0 +1,66 @@
+# Limpieza automática de GitHub Actions al publicar una release.
+# Cuando el usuario publica la release (con sus DMG y su index.html):
+#   1. espera un minuto para que arranque la compilación de la etiqueta,
+#   2. cancela las compilaciones que sigan en marcha (las de la etiqueta y cualquier otra),
+#   3. borra todos los artefactos, cachés y ejecuciones anteriores de Actions.
+# No toca la release ni sus archivos. También se puede lanzar a mano (Actions → «Limpiar Actions» → Run workflow).
+name: Limpiar Actions
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+      ME: ${{ github.run_id }}
+    steps:
+      - name: Esperar a que arranque la compilación de la etiqueta
+        if: github.event_name == 'release'
+        run: sleep 60
+
+      - name: Cancelar compilaciones en marcha
+        run: |
+          : > vivas.txt
+          for s in queued in_progress waiting pending requested; do
+            gh api "repos/$R/actions/runs?status=$s&per_page=100" --jq '.workflow_runs[].id' >> vivas.txt || true
+          done
+          sort -u vivas.txt | grep -vx "$ME" | while read -r id; do
+            echo "Cancelando $id"; gh api -X POST "repos/$R/actions/runs/$id/cancel" >/dev/null || true
+          done
+          # esperar a que terminen de cancelarse (máx. 3 min)
+          for i in $(seq 1 18); do
+            n=0
+            for s in queued in_progress waiting pending requested; do
+              c=$(gh api "repos/$R/actions/runs?status=$s&per_page=100" --jq "[.workflow_runs[].id | select(. != $ME)] | length" || echo 0)
+              n=$((n+c))
+            done
+            [ "$n" -eq 0 ] && break
+            sleep 10
+          done
+
+      - name: Borrar artefactos
+        run: |
+          gh api --paginate "repos/$R/actions/artifacts?per_page=100" --jq '.artifacts[].id' > art.txt || true
+          while read -r id; do gh api -X DELETE "repos/$R/actions/artifacts/$id" >/dev/null || true; done < art.txt
+          echo "Artefactos borrados: $(wc -l < art.txt)"
+
+      - name: Borrar cachés
+        run: |
+          gh api --paginate "repos/$R/actions/caches?per_page=100" --jq '.actions_caches[].id' > cache.txt || true
+          while read -r id; do gh api -X DELETE "repos/$R/actions/caches/$id" >/dev/null || true; done < cache.txt
+          echo "Cachés borradas: $(wc -l < cache.txt)"
+
+      - name: Borrar ejecuciones anteriores
+        run: |
+          gh api --paginate "repos/$R/actions/runs?per_page=100" --jq '.workflow_runs[] | select(.status=="completed") | .id' > runs.txt || true
+          grep -vx "$ME" runs.txt | while read -r id; do gh api -X DELETE "repos/$R/actions/runs/$id" >/dev/null || true; done
+          echo "Ejecuciones borradas: $(grep -vxc "$ME" runs.txt || true)"
