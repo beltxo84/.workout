@@ -20,7 +20,7 @@ Para publicar una versión nueva:
 2. Sube los cambios a GitHub.
 3. En GitHub: **Releases → Draft a new release**, crea la etiqueta `v1.1` (la misma que `app-version`, con la «v») y pulsa **Publish**.
 4. En unos minutos Actions adjunta los dos DMG y `index.html`. Desde ese momento las apps instaladas avisan.
-   (Forma habitual en este proyecto: se compilan los DMG en el Mac con «Compilar Workout Designer», se cancela la compilación de Actions de la etiqueta y se suben a mano a la release los dos DMG y el `index.html`.)
+   (Forma habitual en este proyecto: se compilan los DMG en el Mac con «Compilar Workout Designer», se suben a mano a la release los dos DMG y el `index.html` y se publica. Al publicarla, `.github/workflows/limpiar.yml` cancela sola la compilación de la etiqueta y borra los artefactos, cachés y ejecuciones antiguas de Actions; también se puede lanzar a mano en Actions → «Limpiar Actions» → «Run workflow».)
 
 Si solo cambió la página, la app se actualiza sola al pulsar **Actualizar**. Si cambió la app, se abre la descarga del DMG y hay que arrastrarlo a Aplicaciones.
 
