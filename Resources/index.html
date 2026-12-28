@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="2.1.3"><meta name="min-shell" content="2.1.0"><script>try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.native)document.documentElement.classList.add("nat");if(window.__child)document.documentElement.classList.add("wch")}catch(e){}</script>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="app-version" content="2.1.4"><meta name="min-shell" content="2.1.0"><script>try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.native)document.documentElement.classList.add("nat");if(window.__child)document.documentElement.classList.add("wch")}catch(e){}</script>
 <title>.workout designer</title>
 <style>
-:root{--bg:#f2f2f7;--card:#fff;--bg2:#e9e9ee;--seg:#fff;--tx:#000;--mu:#6e6e73;--ln:#e5e5ea;--ac:#8e5cf0;--lime:#4f9a00;--ej:#0a84d6;--re:#c79a00;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--bg2:#2c2c2e;--seg:#26340d;--tx:#fff;--mu:#8e8e93;--ln:#38383a;--ac:#9b6cf7;--lime:#b6f13a;--ej:#2db7ff;--re:#ffd60a}}
+:root{--bg:#f2f2f7;--card:#fff;--bg2:#e9e9ee;--seg:#fff;--c-sw:#0a78a8;--c-ft:#a85a00;--c-bk:#1b7f37;--c-pu:#6d28d9;--tx:#000;--mu:#6e6e73;--ln:#e5e5ea;--ac:#8e5cf0;--lime:#4f9a00;--ej:#0a84d6;--re:#c79a00;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--bg2:#2c2c2e;--seg:#3a3a3c;--c-sw:#32ade6;--c-ft:#ff9f0a;--c-bk:#30d158;--c-pu:#b79bff;--tx:#fff;--mu:#8e8e93;--ln:#38383a;--ac:#9b6cf7;--lime:#b6f13a;--ej:#2db7ff;--re:#ffd60a}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font:17px/1.3 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased}
 #wrap{max-width:800px;margin:0 auto;padding:0 16px 60px}
@@ -263,6 +263,7 @@ html.wch #wchild #vw5{border-radius:0;box-shadow:none;margin:0}
 .eqsp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 2px 30px}.eqsp small{color:var(--mu)}.eqsp .pill{display:flex;align-items:center;gap:6px;background:var(--card)}.eqsp .pill svg{width:20px;height:20px}
 .eqsp .pill.on{background:var(--ac);color:#fff}.eqsp .pill.on svg,.eqsp .pill.on svg *{stroke:#fff!important}
 .eqnt{margin:8px 0 0 30px;font-size:13px;color:#ff9f0a}.eqdh{margin:6px 0 0 30px;font-size:13px;color:var(--mu)}
+.sports button[data-s="pool"] svg{stroke:var(--c-sw)}.sports button[data-s="ow"] svg{stroke:var(--c-sw)}.sports button[data-s="row"] svg{stroke:var(--c-sw)}.sports button[data-s="run"] svg{stroke:var(--c-ft)}.sports button[data-s="trun"] svg{stroke:var(--c-ft)}.sports button[data-s="walk"] svg{stroke:var(--c-ft)}.sports button[data-s="twalk"] svg{stroke:var(--c-ft)}.sports button[data-s="hike"] svg{stroke:var(--c-ft)}.sports button[data-s="bike"] svg{stroke:var(--c-bk)}.sports button[data-s="sbike"] svg{stroke:var(--c-bk)}.sports button[data-s="hiit"] svg{stroke:var(--c-pu)}.sports button[data-s="multi"] svg{stroke:var(--c-pu)}
 </style></head><body>
 <div id="wrap">
 <div class="lg"><div class="lgl"><div id="fm" class="fm"><button id="fmb" onmouseenter="tip2(0)" onmouseleave="tip2()" onfocus="tip2(0)" onblur="tip2()" onclick="$('#fmenu').hidden=!$('#fmenu').hidden"></button><div id="fmenu" hidden><div id="fm1" onclick="backup();$('#fmenu').hidden=true"></div><div id="fm2" onclick="$('#fb').click()"></div></div></div><button id="gb" class="gbtn" onmouseenter="tip2(1)" onmouseleave="tip2()" onfocus="tip2(1)" onblur="tip2()" onclick="$('#fg').click()"></button><span id="tip2" class="hint"></span></div><input id="fb" type="file" accept=".json,application/json" hidden><input id="fg" type="file" multiple accept=".gpx,.fit,.tcx,.zip" hidden><span id="syn" class="hint" hidden></span><select id="lang" onchange="setLang(this.value)"></select><script>try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.native)document.querySelectorAll(".lgl,#fb,#fg,#lang").forEach(e=>e.remove())}catch(e){}</script></div>
@@ -550,7 +551,7 @@ function plan(){if(!PL){try{PL=JSON.parse(KS.getItem("pl1"))}catch(e){}if(!PL)PL
 const savePL=keep=>{const p=plan();if(!keep)p.u=Date.now();planStash();try{KS.setItem("pl1",JSON.stringify(p))}catch(e){KS.fail(e)}hSoon()};
 function planEnd(){const p=plan();if(p.mode==="end"&&p.end&&p.end>=p.start)return p.end;const d=pD(p.start);d.setMonth(d.getMonth()+(+p.months||1));d.setDate(d.getDate()-1);return dS(d)}
 function planSet(k,v){plan()[k]=v;PS.m=null;savePL();renderPlan()}
-function planSport(id,on){const p=plan();if(PS.sp===undefined)PS.sp=true;if(on)p.sports[id]=p.sports[id]||PCOL[Object.keys(p.sports).length%PCOL.length];else delete p.sports[id];savePL();renderPlan()}
+function planSport(id,on){const p=plan();if(PS.sp===undefined)PS.sp=true;if(on)p.sports[id]=p.sports[id]||SPV[SPF[id]]||PCOL[Object.keys(p.sports).length%PCOL.length];else delete p.sports[id];savePL();renderPlan()}
 function planColor(id,c){plan().sports[id]=c;savePL();renderPlan()}
 function planMonths(){const s=pD(plan().start),e=pD(planEnd()),o=[];let y=s.getFullYear(),m=s.getMonth();while((y<e.getFullYear()||y===e.getFullYear()&&m<=e.getMonth())&&o.length<60){o.push(y+"-"+pad2(m+1));if(++m>11){m=0;y++}}return o}
 const mName=m=>{const[y,mo]=m.split("-").map(Number),s=new Date(y,mo-1,1).toLocaleDateString(LANG,{month:"long",year:"numeric"});return s.charAt(0).toUpperCase()+s.slice(1)};
@@ -756,7 +757,9 @@ const eTitle=e=>e.sport==="multi"?t(KINDS[e.kind]||107):spName(e.sport);
 const FLG={comp:`<svg class="flg" viewBox="0 0 24 24" style="stroke:#ffd60a;fill:#ffd60a44"><path d="M8.5 3l3.5 6 3.5-6M12 9.2a5.3 5.3 0 100 10.6 5.3 5.3 0 000-10.6z"/><path d="M12 12.2v4.6M10.2 14.5h3.6"/></svg>`,imp:`<svg class="flg" viewBox="0 0 24 24" style="stroke:#ff3b30;fill:#ff3b3044"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>`};
 const flagI=e=>(e.comp?`<span title="${esc(t(157))}">${FLG.comp}</span>`:"")+(e.imp?`<span title="${esc(t(158))}">${FLG.imp}</span>`:"");
 const flagB=e=>(e.comp?`<span class="fb">${FLG.comp}${esc(t(157))}</span>`:"")+(e.imp?`<span class="fb">${FLG.imp}${esc(t(158))}</span>`:"");
-const sic=id=>`<svg class="ic" viewBox="0 0 40 40" fill="none" stroke="var(--lime)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${id==="multi"?IP.multi:IP[(SP.find(s=>s.id===id)||SP[0]).ic]}</svg>`;
+// familia de color de cada deporte (2.1.4; la misma tabla que la app de iPhone): agua azul, a pie naranja, bici verde, HIIT y multideporte morado
+const SPF={pool:"sw",ow:"sw",row:"sw",run:"ft",trun:"ft",walk:"ft",twalk:"ft",hike:"ft",bike:"bk",sbike:"bk",hiit:"pu",multi:"pu"},SPV={sw:"#32ade6",ft:"#ff9f0a",bk:"#30d158",pu:"#b79bff"},spc=id=>"var(--c-"+(SPF[id]||"pu")+")";
+const sic=id=>`<svg class="ic" style="stroke:${spc(id)}" viewBox="0 0 40 40" fill="none" stroke="var(--lime)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${id==="multi"?IP.multi:IP[(SP.find(s=>s.id===id)||SP[0]).ic]}</svg>`;
 const WINI='<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>',PEN='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>',XI='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const EMP={uh:"",um:"",us:"",kc:"",hr:"",hx:"",vs:"",vx:"",el:"",a1:"",a2:"",b1:"",b2:"",dm:0,gpx:null};
 const pcs=s=>{const q=Math.round(s);return q>0?[String(Math.floor(q/60)),String(q%60).padStart(2,"0")]:["",""]},pSec=(m,s)=>(parseFloat(m)||0)*60+(parseFloat(s)||0),fmtP=(s,sp)=>{if(imp()&&sp!=="row")s=s*(sp&&isSw(sp)?.9144:1.609344);s=Math.round(s);return s>0?Math.floor(s/60)+"'"+String(s%60).padStart(2,"0")+'"'+(sp&&!isSw(sp)?(imp()?"/mi":"/km"):sp==="row"?"/500 m":(imp()?"/100 yd":"/100 m")):""};
@@ -964,7 +967,8 @@ function parseGPX(x){const P=[],E=[],T=[],H=[],HA=[];
   const nm=/<trk>[\s\S]*?<name>([^<]*)<\/name>/.exec(x)||/<name>([^<]*)<\/name>/.exec(x),ty=/<trk>[\s\S]*?<type>([^<]*)<\/type>/.exec(x);
   const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+D[i]);
   const spl=u=>{if(!t0||T.some(v=>isNaN(v))||C[C.length-1]<u)return[];const o=[];let k=1,pv=T[0];for(let i=1;i<P.length;i++){while(C[i]>=k*u&&C[i]>C[i-1]){const tk=T[i-1]+(T[i]-T[i-1])*((k*u-C[i-1])/(C[i]-C[i-1]));o.push({d:u,t:(tk-pv)/1000,a:1});pv=tk;k++}}const rem=C[C.length-1]-(k-1)*u;if(rem>u*.1&&T[T.length-1]>pv)o.push({d:rem,t:(T[T.length-1]-pv)/1000,a:1});return o};
-  return{spl:{100:spl(100),1000:spl(1000)},name:nm?xml(nm[1]):"",sport:gpxSport(ty&&ty[1]),t0,dist,dur,hr:H.length?Math.round(H.reduce((a,b)=>a+b,0)/H.length):0,hx:H.length?Math.max(...H):0,vs:dur?dist/dur*3.6:0,vx,el:Math.round(gain),pts:simplify(P),ser:safeSer(P,T,HA,E)}}
+  const kx=/<trk>[\s\S]*?<extensions>[\s\S]*?<wd:kcal>\s*([\d.]+)\s*<\/wd:kcal>/.exec(x);
+  return{spl:{100:spl(100),1000:spl(1000)},name:nm?xml(nm[1]):"",sport:gpxSport(ty&&ty[1]),t0,dist,dur,kcal:kx?Math.round(+kx[1])||0:0,hr:H.length?Math.round(H.reduce((a,b)=>a+b,0)/H.length):0,hx:H.length?Math.max(...H):0,vs:dur?dist/dur*3.6:0,vx,el:Math.round(gain),pts:simplify(P),ser:safeSer(P,T,HA,E)}}
 //#fit
 // Piscina (Strava/Apple Salud): las vueltas alternan serie y descanso, pero la distancia de la última longitud
 // de cada serie cae en la vuelta de descanso siguiente. Se detectan los descansos por las pausas del cronómetro
@@ -999,13 +1003,15 @@ function parseFIT(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),h
   if(!S[9]&&!laps.length)throw Error("fit");
   const dist=(S[9]||0)/100||laps.reduce((a,l)=>a+l.d,0),dur=Math.round((S[8]||S[7]||0)/1000)||Math.round(laps.reduce((a,l)=>a+l.t,0)),t0=S[2]?S[2]*1000+E0:(laps[0]&&laps[0].s)||0;
   let sport={5:"pool",1:"run",2:"bike",11:"walk",17:"hike"}[S[5]]||"";if(S[5]===5&&S[6]===18)sport="ow";
-  return{name:"",sport,t0,dist,dur,hr:S[16]||(H.length?Math.round(H.reduce((a,c)=>a+c,0)/H.length):0),hx:S[17]||(H.length?Math.max(...H):0),vs:dur?dist/dur*3.6:0,vx:S[15]?S[15]/1000*3.6:0,el:S[22]||0,pts:P.length>1?simplify(P):null,laps,ser:P.length>2?safeSer(P,T,HA,EA):null}}
+  return{name:"",sport,t0,dist,dur,kcal:S[11]>0&&S[11]<65535?S[11]:0,hr:S[16]||(H.length?Math.round(H.reduce((a,c)=>a+c,0)/H.length):0),hx:S[17]||(H.length?Math.max(...H):0),vs:dur?dist/dur*3.6:0,vx:S[15]?S[15]/1000*3.6:0,el:S[22]||0,pts:P.length>1?simplify(P):null,laps,ser:P.length>2?safeSer(P,T,HA,EA):null}}
 function parseTCX(x){const laps=[],P=[],H=[],T=[],HA=[],EA=[];
-  for(const m of x.matchAll(/<Lap\b([^>]*)>([\s\S]*?)<\/Lap>/g)){const b=m[2],g=k=>{const r=new RegExp("<"+k+">([^<]+)</"+k+">").exec(b);return r?+r[1]:0},st=/StartTime="([^"]+)"/.exec(m[1]);laps.push({d:g("DistanceMeters"),t:g("TotalTimeSeconds"),s:st?Date.parse(st[1]):0});
+  for(const m of x.matchAll(/<Lap\b([^>]*)>([\s\S]*?)<\/Lap>/g)){const b=m[2],g=k=>{const r=new RegExp("<"+k+">([^<]+)</"+k+">").exec(b);return r?+r[1]:0},st=/StartTime="([^"]+)"/.exec(m[1]);laps.push({d:g("DistanceMeters"),t:g("TotalTimeSeconds"),s:st?Date.parse(st[1]):0,k:g("Calories")||0});
     for(const q of b.matchAll(/<Trackpoint>([\s\S]*?)<\/Trackpoint>/g)){const la=/<LatitudeDegrees>([^<]+)</.exec(q[1]),lo=/<LongitudeDegrees>([^<]+)</.exec(q[1]),hr=/<HeartRateBpm[^>]*>\s*<Value>(\d+)/.exec(q[1]);if(la&&lo){P.push([+la[1],+lo[1]]);const tm=/<Time>([^<]+)</.exec(q[1]),al=/<AltitudeMeters>([^<]+)</.exec(q[1]);T.push(tm?Date.parse(tm[1]):NaN);HA.push(hr?+hr[1]:NaN);EA.push(al?+al[1]:NaN)}if(hr)H.push(+hr[1])}}
   if(!laps.length)throw Error("tcx");
   const ac=/<Activity\b[^>]*Sport="([^"]+)"/.exec(x),dist=laps.reduce((a,l)=>a+l.d,0),dur=Math.round(laps.reduce((a,l)=>a+l.t,0)),sp=ac?ac[1]:"";
-  return{name:"",sport:{running:"run",biking:"bike",walking:"walk",hiking:"hike",swimming:"pool"}[sp.toLowerCase()]||"",t0:laps[0].s||0,dist,dur,hr:H.length?Math.round(H.reduce((a,c)=>a+c,0)/H.length):0,hx:H.length?Math.max(...H):0,vs:dur?dist/dur*3.6:0,vx:0,el:gainOf(EA),pts:P.length>1?simplify(P):null,laps:laps.filter(l=>l.t>0),ser:P.length>2?safeSer(P,T,HA,EA):null}}
+  return{name:"",sport:{running:"run",biking:"bike",walking:"walk",hiking:"hike",swimming:"pool"}[sp.toLowerCase()]||"",t0:laps[0].s||0,dist,dur,kcal:Math.round(laps.reduce((a,l)=>a+(l.k>0?l.k:0),0)),hr:H.length?Math.round(H.reduce((a,c)=>a+c,0)/H.length):0,hx:H.length?Math.max(...H):0,vs:dur?dist/dur*3.6:0,vx:0,el:gainOf(EA),pts:P.length>1?simplify(P):null,laps:laps.filter(l=>l.t>0).map(({k,...l})=>l),ser:P.length>2?safeSer(P,T,HA,EA):null}}
+// los archivos exportados por la app de iPhone llevan el deporte en el nombre (el TCX no distingue bici estática, cinta, aguas abiertas ni remo)
+const nameSp=n=>{const m=/(?:^|[\/\\])\d{4}-\d{2}-\d{2}-\d{4}-(pool|ow|row|run|trun|walk|twalk|bike|sbike|hike|hiit)\.(?:tcx|gpx)$/i.exec(String(n||""));return m?m[1].toLowerCase():""};
 function parseAct(name,u8){if(/\.fit$/i.test(name))return parseFIT(u8);const s=new TextDecoder().decode(u8);return /\.tcx$/i.test(name)?parseTCX(s):parseGPX(s)}
 //#fitend
 // Distancias de las series de un diseño, en orden (pasos con meta de distancia).
@@ -1017,15 +1023,15 @@ function snapLaps(laps,id,total){const d=LS.get().find(x=>x.id===id),w=d&&d.m?wa
   if(W.length!==w.length||Math.abs(w.reduce((a,c)=>a+c,0)-total)>1||W.some((l,i)=>Math.abs(l.d-w[i])>50))return laps;
   let i=0;return laps.map(l=>l.d>0?{...l,d:w[i++]}:l)}
 const localISO=t0=>new Date(t0-new Date().getTimezoneOffset()*6e4).toISOString();
-function applyG(o,r,main){if(!main&&r.t0&&!(FM.t0m<=r.t0)){const l=localISO(r.t0);FM.date=l.slice(0,10);FM.time=l.slice(11,16);FM.dt=1;FM.t0m=r.t0}o.gpx=r.pts?{pts:r.pts,ser:r.ser||undefined}:null;o.laps=r.laps&&r.laps.length?r.laps:null;if(main&&o.laps&&FM.design)o.laps=snapLaps(o.laps,FM.design,r.dist);o.dm=Math.round(r.dist);Object.assign(o,dsp(r.dur));o.hr=r.hr?String(r.hr):"";o.hx=r.hx?String(r.hx):"";
+function applyG(o,r,main){if(!main&&r.t0&&!(FM.t0m<=r.t0)){const l=localISO(r.t0);FM.date=l.slice(0,10);FM.time=l.slice(11,16);FM.dt=1;FM.t0m=r.t0}o.gpx=r.pts?{pts:r.pts,ser:r.ser||undefined}:null;o.laps=r.laps&&r.laps.length?r.laps:null;if(main&&o.laps&&FM.design)o.laps=snapLaps(o.laps,FM.design,r.dist);o.dm=Math.round(r.dist);Object.assign(o,dsp(r.dur));o.hr=r.hr?String(r.hr):"";o.hx=r.hx?String(r.hx):"";if(r.kcal>0)o.kc=String(Math.round(r.kcal));
   if(main){if(r.sport&&OLDFILE(o.sport)){o.sport=r.sport;o.du=isSw(r.sport)?"m":"km"}if(r.name)o.name=r.name;if(r.t0){const l=localISO(r.t0);o.date=l.slice(0,10);o.time=l.slice(11,16);o.dt=1}}
   const sp=o.sport;o.vs=o.vx=o.el=o.a1=o.a2=o.b1=o.b2="";
   if(usesP(sp)){const u=pUnit(sp);[o.a1,o.a2]=pcs(r.dist&&r.dur?r.dur/r.dist*u:0);[o.b1,o.b2]=pcs(r.vx?3600/r.vx*u/1000:0)}
   if(hasSpeed(sp)){o.vs=r.vs?String(+r.vs.toFixed(1)):"";o.vx=r.vx?String(+r.vx.toFixed(1)):""}if(hasElev(sp))o.el=r.el?String(r.el):"";if(!(r.laps&&r.laps.length)){const q=r.spl&&r.spl[isSw(o.sport)?100:1000];o.laps=q&&q.length?q:null}}
-function entryG(r,b){const e={...b,name:r.name||"",design:"",dist:Math.round(r.dist),dur:r.dur,kcal:0,hr:r.hr,hx:r.hx,vs:0,vx:0,el:0,ps:0,px:0,gpx:r.pts?{pts:r.pts,ser:r.ser||undefined}:null,laps:r.laps&&r.laps.length?r.laps:((r.spl&&r.spl[isSw(b.sport)?100:1000])||[]).length?r.spl[isSw(b.sport)?100:1000]:null,u:Date.now()};
+function entryG(r,b){const e={...b,name:r.name||"",design:"",dist:Math.round(r.dist),dur:r.dur,kcal:r.kcal>0?Math.round(r.kcal):0,hr:r.hr,hx:r.hx,vs:0,vx:0,el:0,ps:0,px:0,gpx:r.pts?{pts:r.pts,ser:r.ser||undefined}:null,laps:r.laps&&r.laps.length?r.laps:((r.spl&&r.spl[isSw(b.sport)?100:1000])||[]).length?r.spl[isSw(b.sport)?100:1000]:null,u:Date.now()};
   if(usesP(b.sport)){const u=pUnit(b.sport);e.ps=Math.round(r.dist&&r.dur?r.dur/r.dist*u:0);e.px=Math.round(r.vx?3600/r.vx*u/1000:0)}if(hasSpeed(b.sport)){e.vs=+r.vs.toFixed(1);e.vx=+r.vx.toFixed(1)}if(hasElev(b.sport))e.el=r.el;return e}
 const readAct=async f=>f.arrayBuffer?parseAct(f.name||"",new Uint8Array(await f.arrayBuffer())):parseGPX(await f.text());
-async function loadGPX(f){if(!f)return;try{applyG(FM,await readAct(f),true);renderTrack()}catch(e){msg(t(89))}}
+async function loadGPX(f){if(!f)return;try{const r=await readAct(f),ns=nameSp(f.name);if(ns){r.sport=ns;if(FM.sport!==ns){FM.sport=ns;FM.du=isSw(ns)?"m":"km"}}applyG(FM,r,true);renderTrack()}catch(e){msg(t(89))}}
 async function loadSegGPX(i,f){if(!f)return;try{applyG(FM.segs[i],await readAct(f),false);renderTrack()}catch(e){msg(t(89))}}
 // --- carga masiva (varios .gpx o un .zip) ---
 async function unzip(b){const dv=new DataView(b.buffer,b.byteOffset,b.byteLength),out=[];let e=-1;
@@ -1085,10 +1091,10 @@ function askDupEnd(v){const r=BDUP;BDUP=null;try{document.getElementById("ovu").
 function multiPut(n){try{if(!n||n.sport==="multi"||!n.gpx)return false;const nb=eBeg(n);if(nb==null)return false;let best=null;
   for(const m of TR){if(m.sport!=="multi"||!m.segs||String(m.date).slice(0,10)!==String(n.date).slice(0,10)||eBeg(m)==null)continue;const mb=eBeg(m),me=mb+Math.max((m.dur||0)*1000,60000);if(nb<mb-3e5||nb>me+6e5)continue;
     let cum=0;m.segs.forEach((sg,j)=>{const st=mb+cum*1000;cum+=sg.dur||0;if(sg.sport!==n.sport||!SEGGPS.includes(sg.sport)||(sg.gpx&&sg.gpx.ser&&sg.gpx.ser.pt))return;const d=Math.abs(nb-st);if(!best||d<best.d)best={m,sg,d}})}
-  if(!best)return false;const c=fillE(best.sg,n);if(c)best.m.u=Date.now();return c>0}catch(e){return false}}
+  if(!best)return false;const c=fillE(best.sg,n);if(c){best.m.u=Date.now();const ks=(best.m.segs||[]).reduce((a,s)=>a+(s.kcal>0?s.kcal:0),0);if(ks>(best.m.kcal||0))best.m.kcal=ks}return c>0}catch(e){return false}}
 async function bulkGo(items,fsp,fmode,ffix){let ok=0,skip=0,fixed=0,news=[];const ks=new Set(),fx=new Map();
   for(const it of items){try{const fs=/\.zip$/i.test(it.name)?await unzip(it.u8):[{name:it.name,u8:it.u8}];
-    for(const f of fs){try{const r=parseAct(f.name,f.u8),l=r.t0?localISO(r.t0):"",date=l.slice(0,10)||todayL(),time=l.slice(11,16),sport=fsp||r.sport||(FM&&SEGGPS.concat("walk","hike").includes(FM.sport)?FM.sport:"run"),key=date+"|"+time+"|"+Math.round(r.dist/100);
+    for(const f of fs){try{const r=parseAct(f.name,f.u8),l=r.t0?localISO(r.t0):"",date=l.slice(0,10)||todayL(),time=l.slice(11,16),sport=fsp||nameSp(f.name)||r.sport||(FM&&SEGGPS.concat("walk","hike").includes(FM.sport)?FM.sport:"run"),key=date+"|"+time+"|"+Math.round(r.dist/100);
       if(ks.has(key)){skip++;continue}
       const exs=TR.filter(e=>e.date+"|"+(e.time||"")+"|"+Math.round((e.dist||0)/100)===key);
       if(exs.length){for(const e of exs){if(e.sport==="multi"||fx.has(e))continue;const n2=entryG(r,{id:uid(),date,time,sport:e.sport});if(fillE(JSON.parse(JSON.stringify(e)),n2)||lapsDiff(e,n2)){fx.set(e,n2);break}}skip++;continue}
